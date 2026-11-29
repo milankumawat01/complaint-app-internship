@@ -1,0 +1,139 @@
+
+import { useState } from "react";
+import { NavLink } from "react-router-dom";
+import {
+  LayoutDashboard,
+  ClipboardList,
+  Users,
+  Menu,
+  X,
+  UserCircle,
+  LogOut,
+  ShieldCheck,
+} from "lucide-react";
+
+type AdminLayoutProps = {
+  children: React.ReactNode;
+};
+
+function AdminLayout({ children }: AdminLayoutProps) {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+
+  const menuItems = [
+    { name: "Dashboard", path: "/admin", icon: LayoutDashboard },
+    { name: "Complaints", path: "/admin/complaints", icon: ClipboardList },
+    { name: "Staff", path: "/admin/staff", icon: Users },
+    { name: "Admins", path: "/admin/admins", icon: ShieldCheck },
+  ];
+
+  return (
+    <div className="min-h-screen bg-gray-100">
+      {/* Mobile Overlay */}
+      {drawerOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/40 md:hidden"
+          onClick={() => setDrawerOpen(false)}
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-white transition-transform duration-300 md:translate-x-0 ${
+          drawerOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="flex h-16 items-center justify-between border-b border-slate-700 px-6">
+          <h2 className="text-xl font-bold">Complaint System</h2>
+
+          <button
+            className="md:hidden"
+            onClick={() => setDrawerOpen(false)}
+            aria-label="Close menu"
+          >
+            <X size={22} />
+          </button>
+        </div>
+
+        <nav className="space-y-2 p-4">
+          {menuItems.map((item) => {
+            const Icon = item.icon;
+
+            return (
+              <NavLink
+                key={item.name}
+                to={item.path}
+                end={item.path === "/admin"}
+                onClick={() => setDrawerOpen(false)}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 rounded-lg px-4 py-3 transition ${
+                    isActive
+                      ? "bg-blue-600 text-white"
+                      : "text-slate-300 hover:bg-slate-800"
+                  }`
+                }
+              >
+                <Icon size={20} />
+                <span>{item.name}</span>
+              </NavLink>
+            );
+          })}
+        </nav>
+      </aside>
+
+      {/* Main Area */}
+      <div className="min-h-screen md:ml-64">
+        {/* Top Bar */}
+        <header className="flex h-16 items-center justify-between border-b bg-white px-4 shadow-sm md:px-6">
+          <div className="flex items-center gap-3">
+            <button
+              className="text-gray-700 md:hidden"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Open menu"
+            >
+              <Menu size={24} />
+            </button>
+
+            <h1 className="text-lg font-semibold text-gray-800">
+              Admin Panel
+            </h1>
+          </div>
+
+          {/* Profile Menu */}
+          <div className="relative">
+            <button
+              onClick={() => setProfileOpen(!profileOpen)}
+              className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-gray-100"
+            >
+              <UserCircle size={24} />
+              <span className="hidden text-sm font-medium sm:block">
+                Admin
+              </span>
+            </button>
+
+            {profileOpen && (
+              <div className="absolute right-0 top-12 z-50 w-44 rounded-lg border bg-white py-2 shadow-lg">
+                <div className="border-b px-4 py-2 text-sm font-medium text-gray-700">
+                  Admin Profile
+                </div>
+
+                <button
+                  onClick={() => setProfileOpen(false)}
+                  className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-gray-100"
+                >
+                  <LogOut size={16} />
+                  Close Menu
+                </button>
+              </div>
+            )}
+          </div>
+        </header>
+
+        {/* Page Content */}
+        <main className="p-4 md:p-6">{children}</main>
+      </div>
+    </div>
+  );
+}
+
+export default AdminLayout;

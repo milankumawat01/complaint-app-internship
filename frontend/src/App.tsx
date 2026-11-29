@@ -1,9 +1,17 @@
 
+import { useState } from "react";
 import { Routes, Route } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
-import ProtectedRoute from "@/components/ProtectedRoute";
 import Login from "@/pages/Login";
+import AdminAdmins from "@/pages/AdminAdmins";
+import ProtectedRoute from "@/components/ProtectedRoute";
+import AdminLayout from "./components/layouts/AdminLayout";
+
+import Modal from "@/components/ui/modal";
+import Drawer from "@/components/ui/drawer";
+import Confirm from "@/components/ui/confirm";
+import { useToast } from "@/components/ui/toast";
 
 function Home() {
   return (
@@ -20,6 +28,135 @@ function Home() {
         Get Started
         <ArrowRight />
       </Button>
+    </div>
+  );
+}
+
+function ComponentTesting() {
+  const [modalOpen, setModalOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const { showToast } = useToast();
+
+  const handleConfirm = () => {
+    setConfirmOpen(false);
+    showToast("Action confirmed successfully!", "success");
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-100 p-6">
+      <div className="mx-auto max-w-3xl space-y-6">
+        <h1 className="text-3xl font-bold text-gray-800">
+          Component Testing
+        </h1>
+
+        <p className="text-gray-600">
+          Test Modal, Drawer, Confirm and Toast components.
+        </p>
+
+        <div className="flex flex-wrap gap-3">
+          <button
+            onClick={() => setModalOpen(true)}
+            className="rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+          >
+            Open Modal
+          </button>
+
+          <button
+            onClick={() => setDrawerOpen(true)}
+            className="rounded-md bg-purple-600 px-4 py-2 text-white hover:bg-purple-700"
+          >
+            Open Drawer
+          </button>
+
+          <button
+            onClick={() => setConfirmOpen(true)}
+            className="rounded-md bg-red-600 px-4 py-2 text-white hover:bg-red-700"
+          >
+            Open Confirm
+          </button>
+        </div>
+
+        <div className="space-y-3 rounded-lg border bg-white p-5">
+          <h2 className="font-semibold text-gray-800">
+            Toast Testing
+          </h2>
+
+          <div className="flex flex-wrap gap-3">
+            <button
+              onClick={() =>
+                showToast("Success message!", "success")
+              }
+              className="rounded-md bg-green-600 px-4 py-2 text-white"
+            >
+              Success Toast
+            </button>
+
+            <button
+              onClick={() =>
+                showToast("Something went wrong!", "error")
+              }
+              className="rounded-md bg-red-600 px-4 py-2 text-white"
+            >
+              Error Toast
+            </button>
+
+            <button
+              onClick={() =>
+                showToast("Here is some information.", "info")
+              }
+              className="rounded-md bg-blue-600 px-4 py-2 text-white"
+            >
+              Info Toast
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <Modal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title="Test Modal"
+      >
+        <p className="text-gray-600">
+          Modal is working successfully!
+        </p>
+
+        <button
+          onClick={() => setModalOpen(false)}
+          className="mt-5 rounded-md bg-blue-600 px-4 py-2 text-white"
+        >
+          Close Modal
+        </button>
+      </Modal>
+
+      <Drawer
+        isOpen={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title="Test Drawer"
+      >
+        <p className="text-gray-600">
+          Drawer is working successfully!
+        </p>
+
+        <button
+          onClick={() => setDrawerOpen(false)}
+          className="mt-5 rounded-md bg-purple-600 px-4 py-2 text-white"
+        >
+          Close Drawer
+        </button>
+      </Drawer>
+
+      <Confirm
+        isOpen={confirmOpen}
+        title="Confirm Action"
+        message="Are you sure you want to continue?"
+        confirmText="Yes, Confirm"
+        cancelText="Cancel"
+        onConfirm={handleConfirm}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   );
 }
@@ -41,12 +178,26 @@ function App() {
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/components-test" element={<ComponentTesting />} />
 
       <Route
         path="/admin"
         element={
           <ProtectedRoute allowedRoles={["admin"]}>
-            <Admin />
+            <AdminLayout>
+              <Admin />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/admin/admins"
+        element={
+          <ProtectedRoute allowedRoles={["admin"]}>
+            <AdminLayout>
+              <AdminAdmins />
+            </AdminLayout>
           </ProtectedRoute>
         }
       />

@@ -122,14 +122,49 @@ export const adminsHandlers = [
     }
 
     const url = new URL(request.url);
-    const search = url.searchParams.get("search")?.toLowerCase() ?? "";
 
-    const filteredAdmins = admins.filter(
-      (admin) =>
+    const search =
+      url.searchParams.get("search")?.toLowerCase() ?? "";
+
+    const role = url.searchParams.get("role");
+    const sortBy = url.searchParams.get("sort_by") ?? "name";
+    const sortOrder = url.searchParams.get("sort_order") ?? "asc";
+
+    // Search and role filter
+    let filteredAdmins = admins.filter((admin) => {
+      const matchesSearch =
         admin.name.toLowerCase().includes(search) ||
-        admin.email.toLowerCase().includes(search),
-    );
+        admin.email.toLowerCase().includes(search);
 
+      const matchesRole = !role || admin.role === role;
+
+      return matchesSearch && matchesRole;
+    });
+
+    // Server-side sorting
+    const allowedSortFields: (keyof Admin)[] = [
+      "id",
+      "name",
+      "email",
+      "role",
+      "is_active",
+      "created_at",
+    ];
+
+    if (allowedSortFields.includes(sortBy as keyof Admin)) {
+      filteredAdmins = [...filteredAdmins].sort((a, b) => {
+        const left = String(a[sortBy as keyof Admin]);
+        const right = String(b[sortBy as keyof Admin]);
+
+        const comparison = left.localeCompare(right, undefined, {
+          numeric: true,
+        });
+
+        return sortOrder === "desc" ? -comparison : comparison;
+      });
+    }
+
+    // Server-side pagination
     return HttpResponse.json(
       getPageResponse(filteredAdmins, request),
     );
