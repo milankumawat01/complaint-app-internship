@@ -1,14 +1,14 @@
 from fastapi import FastAPI
 from app.core.database import engine, Base
+from app.modules.auth.router import router as  auth_router 
 
 app = FastAPI(title="Complaint App API", version="1.0.0")
 
-@app.on_event("startup")
-async def startup():
-    # For first run only; replace with Alembic migrations immediately after
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+app.include_router(auth_router) 
 
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+from app.modules.admin.router import router as admin_router
+
+app.include_router(admin_router)
