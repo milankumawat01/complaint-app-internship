@@ -7,6 +7,7 @@ import Login from "@/pages/Login";
 import AdminAdmins from "@/pages/AdminAdmins";
 import FormTesting from "@/pages/FormTesting";
 import ImageViewerTesting from "@/pages/ImageViewerTesting";
+import ChangePassword from "@/pages/ChangePassword";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminLayout from "./components/layouts/AdminLayout";
 import UtilsTesting from "@/pages/UtilsTesting";
@@ -178,6 +179,7 @@ function App() {
       <Route path="/forms-test" element={<FormTesting />} />
       <Route path="/image-viewer-test" element={<ImageViewerTesting />} />
       <Route path="/utils-test" element={<UtilsTesting />} />
+
       <Route
         path="/admin"
         element={
@@ -195,6 +197,17 @@ function App() {
           <ProtectedRoute allowedRoles={["admin"]}>
             <AdminLayout>
               <AdminAdmins />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/admin/change-password"
+        element={
+          <ProtectedRoute allowedRoles={["admin"]}>
+            <AdminLayout>
+              <ChangePassword />
             </AdminLayout>
           </ProtectedRoute>
         }
