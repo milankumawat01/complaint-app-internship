@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 
 const BASE = `${import.meta.env.VITE_API_URL}/api/v1`;
 
-type UserRole = "admin" | "staff" | "resident";
+type UserRole = "admin" | "super_admin" | "staff" | "resident";
 
 const createTokenPair = (role: UserRole) => ({
   access_token: "mock-access-token",
@@ -11,45 +11,50 @@ const createTokenPair = (role: UserRole) => ({
   token_type: "bearer",
   expires_in: 1800,
   user: {
-    id: 1,
+    id: role === "super_admin" ? 2 : 1,
     name:
-      role === "admin"
-        ? "Ravi Admin"
-        : role === "staff"
-          ? "Suresh Staff"
-          : "Resident User",
+      role === "super_admin"
+        ? "Super Admin"
+        : role === "admin"
+          ? "Ravi Admin"
+          : role === "staff"
+            ? "Suresh Staff"
+            : "Resident User",
     role,
   },
 });
 
 export const authHandlers = [
-  // 1. Admin Login
+  // Admin Login
   http.post(`${BASE}/auth/admin/login`, async ({ request }) => {
     const body = (await request.json()) as {
       email: string;
       password: string;
     };
 
+    const email = body.email.trim().toLowerCase();
+
     if (
-      body.email.trim().toLowerCase() !== "admin@example.com" ||
-      body.password !== "Admin@123"
+      email === "admin@example.com" &&
+      body.password === "Admin@123"
     ) {
-      return HttpResponse.json(
-        { message: "Invalid email or password." },
-        { status: 401 },
-      );
+      return HttpResponse.json(createTokenPair("admin"));
     }
 
-    return HttpResponse.json({
-      ...createTokenPair("admin"),
-      user: {
-        ...createTokenPair("admin").user,
-        name: "Ravi Admin",
-      },
-    });
+    if (
+      email === "superadmin@example.com" &&
+      body.password === "Super@123"
+    ) {
+      return HttpResponse.json(createTokenPair("super_admin"));
+    }
+
+    return HttpResponse.json(
+      { message: "Invalid email or password." },
+      { status: 401 },
+    );
   }),
 
-  // 2. Admin Change Password
+  // Admin Change Password
   http.post(`${BASE}/auth/admin/change-password`, async ({ request }) => {
     const body = (await request.json()) as {
       old_password: string;
@@ -59,49 +64,39 @@ export const authHandlers = [
     return HttpResponse.json({ ok: Boolean(body.new_password) });
   }),
 
-  // 3. Staff Send OTP
+  // Staff Send OTP
   http.post(`${BASE}/auth/staff/send-otp`, async ({ request }) => {
-    const body = (await request.json()) as {
-      email: string;
-    };
-
+    const body = (await request.json()) as { email: string };
     return HttpResponse.json({ sent: Boolean(body.email) });
   }),
 
-  // 4. Staff Verify OTP
+  // Staff Verify OTP
   http.post(`${BASE}/auth/staff/verify-otp`, async ({ request }) => {
     await request.json();
-
     return HttpResponse.json(createTokenPair("staff"));
   }),
 
-  // 5. Resident Send OTP
+  // Resident Send OTP
   http.post(`${BASE}/auth/resident/send-otp`, async ({ request }) => {
-    const body = (await request.json()) as {
-      mobile: string;
-    };
-
+    const body = (await request.json()) as { mobile: string };
     return HttpResponse.json({ sent: Boolean(body.mobile) });
   }),
 
-  // 6. Resident Verify OTP
+  // Resident Verify OTP
   http.post(`${BASE}/auth/resident/verify-otp`, async ({ request }) => {
     await request.json();
-
     return HttpResponse.json(createTokenPair("resident"));
   }),
 
-  // 7. Refresh Token
+  // Refresh Token
   http.post(`${BASE}/auth/refresh`, async ({ request }) => {
     await request.json();
-
     return HttpResponse.json(createTokenPair("admin"));
   }),
 
-  // 8. Logout
+  // Logout
   http.post(`${BASE}/auth/logout`, async ({ request }) => {
     await request.json();
-
     return new HttpResponse(null, { status: 204 });
   }),
 ];

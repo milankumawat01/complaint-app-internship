@@ -29,7 +29,9 @@ function Login() {
 
       const data = await loginAdmin(email.trim(), password);
 
-      if (data.user.role === "admin") {
+      if (data.user.role === "super_admin") {
+        navigate("/admin/admins", { replace: true });
+      } else if (data.user.role === "admin") {
         navigate("/admin", { replace: true });
       } else {
         setError("This account does not have admin access.");
@@ -69,7 +71,6 @@ function Login() {
 
             <div className="flex items-center rounded-lg border border-slate-300 px-3 transition focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
               <Mail size={18} className="shrink-0 text-slate-400" />
-
               <input
                 id="email"
                 type="email"
@@ -93,7 +94,6 @@ function Login() {
 
             <div className="flex items-center rounded-lg border border-slate-300 px-3 transition focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
               <LockKeyhole size={18} className="shrink-0 text-slate-400" />
-
               <input
                 id="password"
                 type={showPassword ? "text" : "password"}

@@ -211,18 +211,18 @@ function App() {
         }
       />
 
-      {/* Admin Management */}
+      {/* Admin Management - Super Admin Only */}
       <Route
         path="/admin/admins"
         element={
-          <ProtectedRoute allowedRoles={["admin"]}>
+          <ProtectedRoute allowedRoles={["super_admin"]}>
             <AdminLayout>
               <AdminAdmins />
             </AdminLayout>
           </ProtectedRoute>
         }
       />
-
+      
       {/* Change Password */}
       <Route
         path="/admin/change-password"
