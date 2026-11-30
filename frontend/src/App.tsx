@@ -5,9 +5,11 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import Login from "@/pages/Login";
 import AdminAdmins from "@/pages/AdminAdmins";
+import FormTesting from "@/pages/FormTesting";
+import ImageViewerTesting from "@/pages/ImageViewerTesting";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminLayout from "./components/layouts/AdminLayout";
-
+import UtilsTesting from "@/pages/UtilsTesting";
 import Modal from "@/components/ui/modal";
 import Drawer from "@/components/ui/drawer";
 import Confirm from "@/components/ui/confirm";
@@ -85,27 +87,21 @@ function ComponentTesting() {
 
           <div className="flex flex-wrap gap-3">
             <button
-              onClick={() =>
-                showToast("Success message!", "success")
-              }
+              onClick={() => showToast("Success message!", "success")}
               className="rounded-md bg-green-600 px-4 py-2 text-white"
             >
               Success Toast
             </button>
 
             <button
-              onClick={() =>
-                showToast("Something went wrong!", "error")
-              }
+              onClick={() => showToast("Something went wrong!", "error")}
               className="rounded-md bg-red-600 px-4 py-2 text-white"
             >
               Error Toast
             </button>
 
             <button
-              onClick={() =>
-                showToast("Here is some information.", "info")
-              }
+              onClick={() => showToast("Here is some information.", "info")}
               className="rounded-md bg-blue-600 px-4 py-2 text-white"
             >
               Info Toast
@@ -179,7 +175,9 @@ function App() {
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/components-test" element={<ComponentTesting />} />
-
+      <Route path="/forms-test" element={<FormTesting />} />
+      <Route path="/image-viewer-test" element={<ImageViewerTesting />} />
+      <Route path="/utils-test" element={<UtilsTesting />} />
       <Route
         path="/admin"
         element={

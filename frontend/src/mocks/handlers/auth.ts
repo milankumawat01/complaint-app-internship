@@ -30,11 +30,21 @@ export const authHandlers = [
       password: string;
     };
 
+    if (
+      body.email.trim().toLowerCase() !== "admin@example.com" ||
+      body.password !== "Admin@123"
+    ) {
+      return HttpResponse.json(
+        { message: "Invalid email or password." },
+        { status: 401 },
+      );
+    }
+
     return HttpResponse.json({
       ...createTokenPair("admin"),
       user: {
         ...createTokenPair("admin").user,
-        name: body.email,
+        name: "Ravi Admin",
       },
     });
   }),

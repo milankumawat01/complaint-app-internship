@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { loginAdmin } from "@/lib/auth";
+import { getApiErrorMessage } from "@/utils/apiError";
 
 function Login() {
   const navigate = useNavigate();
@@ -33,18 +34,18 @@ function Login() {
       } else {
         setError("This account does not have admin access.");
       }
-    } catch {
-      setError("Login failed. Please check your details and try again.");
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg">
+    <main className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-8">
+      <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl sm:p-8">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-blue-600 text-white">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md">
             <LockKeyhole size={28} />
           </div>
 
@@ -57,47 +58,57 @@ function Login() {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="space-y-5">
           <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700">
+            <label
+              htmlFor="email"
+              className="mb-2 block text-sm font-medium text-slate-700"
+            >
               Email Address
             </label>
 
-            <div className="flex items-center rounded-lg border border-slate-300 px-3 focus-within:border-blue-500">
-              <Mail size={18} className="text-slate-400" />
+            <div className="flex items-center rounded-lg border border-slate-300 px-3 transition focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
+              <Mail size={18} className="shrink-0 text-slate-400" />
 
               <input
+                id="email"
                 type="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="Enter your email"
-                className="w-full bg-transparent p-3 text-sm outline-none"
+                autoComplete="username"
+                className="w-full min-w-0 bg-transparent p-3 text-sm outline-none"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700">
+            <label
+              htmlFor="password"
+              className="mb-2 block text-sm font-medium text-slate-700"
+            >
               Password
             </label>
 
-            <div className="flex items-center rounded-lg border border-slate-300 px-3 focus-within:border-blue-500">
-              <LockKeyhole size={18} className="text-slate-400" />
+            <div className="flex items-center rounded-lg border border-slate-300 px-3 transition focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
+              <LockKeyhole size={18} className="shrink-0 text-slate-400" />
 
               <input
+                id="password"
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="Enter your password"
-                className="w-full bg-transparent p-3 text-sm outline-none"
+                autoComplete="current-password"
+                className="w-full min-w-0 bg-transparent p-3 text-sm outline-none"
                 required
               />
 
               <button
                 type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="text-slate-500"
+                onClick={() => setShowPassword((previous) => !previous)}
+                className="shrink-0 text-slate-500 hover:text-slate-800"
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -106,7 +117,10 @@ function Login() {
           </div>
 
           {error && (
-            <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
+            <p
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600"
+            >
               {error}
             </p>
           )}
@@ -123,8 +137,8 @@ function Login() {
         <p className="mt-6 text-center text-xs text-slate-400">
           Complaint Management System
         </p>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }
 
