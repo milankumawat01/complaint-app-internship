@@ -3,14 +3,18 @@ import { useState } from "react";
 import { Routes, Route } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
+
 import Login from "@/pages/Login";
 import AdminAdmins from "@/pages/AdminAdmins";
 import FormTesting from "@/pages/FormTesting";
 import ImageViewerTesting from "@/pages/ImageViewerTesting";
 import ChangePassword from "@/pages/ChangePassword";
-import ProtectedRoute from "@/components/ProtectedRoute";
-import AdminLayout from "./components/layouts/AdminLayout";
+import MyProfile from "@/pages/MyProfile";
 import UtilsTesting from "@/pages/UtilsTesting";
+
+import ProtectedRoute from "@/components/ProtectedRoute";
+import AdminLayout from "@/components/layouts/AdminLayout";
+
 import Modal from "@/components/ui/modal";
 import Drawer from "@/components/ui/drawer";
 import Confirm from "@/components/ui/confirm";
@@ -18,7 +22,7 @@ import { useToast } from "@/components/ui/toast";
 
 function Home() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-4">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4">
       <h1 className="text-3xl font-bold">
         Complaint Management System
       </h1>
@@ -173,13 +177,17 @@ function Resident() {
 function App() {
   return (
     <Routes>
+      {/* Public Routes */}
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
+
+      {/* Testing Routes */}
       <Route path="/components-test" element={<ComponentTesting />} />
       <Route path="/forms-test" element={<FormTesting />} />
       <Route path="/image-viewer-test" element={<ImageViewerTesting />} />
       <Route path="/utils-test" element={<UtilsTesting />} />
 
+      {/* Admin Dashboard */}
       <Route
         path="/admin"
         element={
@@ -191,6 +199,19 @@ function App() {
         }
       />
 
+      {/* Admin Profile */}
+      <Route
+        path="/admin/profile"
+        element={
+          <ProtectedRoute allowedRoles={["admin"]}>
+            <AdminLayout>
+              <MyProfile />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Admin Management */}
       <Route
         path="/admin/admins"
         element={
@@ -202,6 +223,7 @@ function App() {
         }
       />
 
+      {/* Change Password */}
       <Route
         path="/admin/change-password"
         element={
@@ -213,6 +235,7 @@ function App() {
         }
       />
 
+      {/* Super Admin */}
       <Route
         path="/super-admin"
         element={
@@ -222,6 +245,7 @@ function App() {
         }
       />
 
+      {/* Resident */}
       <Route
         path="/resident"
         element={

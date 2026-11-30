@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   ClipboardList,
@@ -10,6 +10,7 @@ import {
   UserCircle,
   LogOut,
   ShieldCheck,
+  UserRound,
 } from "lucide-react";
 
 type AdminLayoutProps = {
@@ -19,6 +20,7 @@ type AdminLayoutProps = {
 function AdminLayout({ children }: AdminLayoutProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const navigate = useNavigate();
 
   const menuItems = [
     { name: "Dashboard", path: "/admin", icon: LayoutDashboard },
@@ -112,18 +114,42 @@ function AdminLayout({ children }: AdminLayoutProps) {
             </button>
 
             {profileOpen && (
-              <div className="absolute right-0 top-12 z-50 w-44 rounded-lg border bg-white py-2 shadow-lg">
+              <div className="absolute right-0 top-12 z-50 w-48 rounded-lg border bg-white py-2 shadow-lg">
                 <div className="border-b px-4 py-2 text-sm font-medium text-gray-700">
-                  Admin Profile
+                  Admin Account
                 </div>
 
                 <button
-                  onClick={() => setProfileOpen(false)}
-                  className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-gray-100"
+                  onClick={() => {
+                    setProfileOpen(false);
+                    navigate("/admin/profile");
+                  }}
+                  className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm text-gray-700 hover:bg-gray-100"
                 >
-                  <LogOut size={16} />
-                  Close Menu
+                  <UserRound size={16} />
+                  My Profile
                 </button>
+
+                <button
+                  onClick={() => {
+                    setProfileOpen(false);
+                    navigate("/admin/change-password");
+                  }}
+                  className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm text-gray-700 hover:bg-gray-100"
+                >
+                  <ShieldCheck size={16} />
+                  Change Password
+                </button>
+
+                <div className="border-t">
+                  <button
+                    onClick={() => setProfileOpen(false)}
+                    className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm text-red-600 hover:bg-gray-100"
+                  >
+                    <LogOut size={16} />
+                    Close Menu
+                  </button>
+                </div>
               </div>
             )}
           </div>
