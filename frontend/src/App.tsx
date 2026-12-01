@@ -11,6 +11,7 @@ import ImageViewerTesting from "@/pages/ImageViewerTesting";
 import ChangePassword from "@/pages/ChangePassword";
 import MyProfile from "@/pages/MyProfile";
 import UtilsTesting from "@/pages/UtilsTesting";
+import AdminSettings from "@/pages/AdminSettings";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminLayout from "@/components/layouts/AdminLayout";
@@ -191,7 +192,7 @@ function App() {
       <Route
         path="/admin"
         element={
-          <ProtectedRoute allowedRoles={["admin"]}>
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <Admin />
             </AdminLayout>
@@ -203,7 +204,7 @@ function App() {
       <Route
         path="/admin/profile"
         element={
-          <ProtectedRoute allowedRoles={["admin"]}>
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <MyProfile />
             </AdminLayout>
@@ -222,12 +223,24 @@ function App() {
           </ProtectedRoute>
         }
       />
-      
+
+      {/* Admin Settings */}
+      <Route
+        path="/admin/settings"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminSettings />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
       {/* Change Password */}
       <Route
         path="/admin/change-password"
         element={
-          <ProtectedRoute allowedRoles={["admin"]}>
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <ChangePassword />
             </AdminLayout>
