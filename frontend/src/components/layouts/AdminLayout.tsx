@@ -1,8 +1,8 @@
 
 import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
-import { Settings } from "lucide-react";
 import {
+  Settings,
   LayoutDashboard,
   ClipboardList,
   Users,
@@ -12,6 +12,7 @@ import {
   LogOut,
   ShieldCheck,
   UserRound,
+  BriefcaseBusiness,
 } from "lucide-react";
 
 type AdminLayoutProps = {
@@ -28,6 +29,11 @@ function AdminLayout({ children }: AdminLayoutProps) {
     { name: "Complaints", path: "/admin/complaints", icon: ClipboardList },
     { name: "Staff", path: "/admin/staff", icon: Users },
     { name: "Admins", path: "/admin/admins", icon: ShieldCheck },
+    {
+      name: "Professions",
+      path: "/admin/professions",
+      icon: BriefcaseBusiness,
+    },
     { name: "Settings", path: "/admin/settings", icon: Settings },
   ];
 

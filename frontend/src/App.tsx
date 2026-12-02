@@ -12,6 +12,7 @@ import ChangePassword from "@/pages/ChangePassword";
 import MyProfile from "@/pages/MyProfile";
 import UtilsTesting from "@/pages/UtilsTesting";
 import AdminSettings from "@/pages/AdminSettings";
+import AdminProfessions from "@/pages/AdminProfessions";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminLayout from "@/components/layouts/AdminLayout";
@@ -231,6 +232,18 @@ function App() {
           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <AdminSettings />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Professions */}
+      <Route
+        path="/admin/professions"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminProfessions />
             </AdminLayout>
           </ProtectedRoute>
         }
