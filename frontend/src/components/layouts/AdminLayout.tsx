@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   UserRound,
   BriefcaseBusiness,
+  Activity,
 } from "lucide-react";
 
 type AdminLayoutProps = {
@@ -34,6 +35,7 @@ function AdminLayout({ children }: AdminLayoutProps) {
       path: "/admin/professions",
       icon: BriefcaseBusiness,
     },
+    { name: "Audit Log", path: "/admin/audit-log", icon: Activity },
     { name: "Settings", path: "/admin/settings", icon: Settings },
   ];
 

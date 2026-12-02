@@ -14,6 +14,7 @@ import UtilsTesting from "@/pages/UtilsTesting";
 import AdminSettings from "@/pages/AdminSettings";
 import AdminProfessions from "@/pages/AdminProfessions";
 import AdminStaff from "@/pages/AdminStaff";
+import AdminAuditLog from "@/pages/AdminAuditLog";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminLayout from "@/components/layouts/AdminLayout";
@@ -257,6 +258,18 @@ function App() {
           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <AdminStaff />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Audit Log */}
+      <Route
+        path="/admin/audit-log"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminAuditLog />
             </AdminLayout>
           </ProtectedRoute>
         }
