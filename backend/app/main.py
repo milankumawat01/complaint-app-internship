@@ -12,3 +12,5 @@ async def health():
 from app.modules.admin.router import router as admin_router
 
 app.include_router(admin_router)
+from app.modules.complaints.router import router as complaint_router
+app.include_router(complaint_router)
