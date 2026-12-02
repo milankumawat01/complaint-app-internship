@@ -25,11 +25,23 @@ function AdminLayout({ children }: AdminLayoutProps) {
   const [profileOpen, setProfileOpen] = useState(false);
   const navigate = useNavigate();
 
+  // Get logged-in user's role
+  let userRole = "";
+
+  try {
+    const userData = localStorage.getItem("user");
+    userRole = userData ? JSON.parse(userData).role : "";
+  } catch {
+    userRole = "";
+  }
+
   const menuItems = [
     { name: "Dashboard", path: "/admin", icon: LayoutDashboard },
     { name: "Complaints", path: "/admin/complaints", icon: ClipboardList },
     { name: "Staff", path: "/admin/staff", icon: Users },
-    { name: "Admins", path: "/admin/admins", icon: ShieldCheck },
+    ...(userRole === "super_admin"
+      ? [{ name: "Admins", path: "/admin/admins", icon: ShieldCheck }]
+      : []),
     {
       name: "Professions",
       path: "/admin/professions",
