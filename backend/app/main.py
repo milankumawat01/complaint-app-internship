@@ -15,3 +15,7 @@ app.include_router(admin_router)
 from app.modules.complaints.router import router as complaint_router
 app.include_router(complaint_router)
 app.include_router(location_router)
+from app.modules.staff.router import router as staff_router
+from app.modules.locations.router import router as location_router
+app.include_router(staff_router)
+app.include_router(location_router)
