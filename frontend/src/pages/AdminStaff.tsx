@@ -1,6 +1,14 @@
 
 import { useEffect, useState } from "react";
-import { Users, UserRound, Briefcase } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import {
+  Users,
+  UserRound,
+  Briefcase,
+  Plus,
+  Pencil,
+  Eye,
+} from "lucide-react";
 
 import DataTable, {
   type DataTableColumn,
@@ -18,6 +26,7 @@ import { getProfessions } from "@/services/profession.service";
 import type { Profession } from "@/types/admin.types";
 
 function AdminStaff() {
+  const navigate = useNavigate();
   const { showToast } = useToast();
 
   const [staff, setStaff] = useState<Staff[]>([]);
@@ -150,13 +159,24 @@ function AdminStaff() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-800">
-          Staff Management
-        </h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Search, filter and manage staff members.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-800">
+            Staff Management
+          </h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Search, filter and manage staff members.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => navigate("/admin/staff/create")}
+          className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+        >
+          <Plus size={18} />
+          Add Staff
+        </button>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -243,20 +263,40 @@ function AdminStaff() {
           </div>
         }
         renderActions={(item) => (
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedStaff(item);
-              setConfirmOpen(true);
-            }}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium text-white ${
-              item.status === "ACTIVE"
-                ? "bg-red-600 hover:bg-red-700"
-                : "bg-green-600 hover:bg-green-700"
-            }`}
-          >
-            {item.status === "ACTIVE" ? "Deactivate" : "Activate"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate(`/admin/staff/${item.id}`)}
+              className="flex items-center gap-1 rounded-md bg-gray-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-800"
+            >
+              <Eye size={14} />
+              View
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate(`/admin/staff/${item.id}/edit`)}
+              className="flex items-center gap-1 rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              <Pencil size={14} />
+              Edit
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedStaff(item);
+                setConfirmOpen(true);
+              }}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium text-white ${
+                item.status === "ACTIVE"
+                  ? "bg-red-600 hover:bg-red-700"
+                  : "bg-green-600 hover:bg-green-700"
+              }`}
+            >
+              {item.status === "ACTIVE" ? "Deactivate" : "Activate"}
+            </button>
+          </div>
         )}
       />
 
@@ -293,4 +333,3 @@ function AdminStaff() {
 }
 
 export default AdminStaff;
-

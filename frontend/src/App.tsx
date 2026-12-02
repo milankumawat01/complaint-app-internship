@@ -14,6 +14,8 @@ import UtilsTesting from "@/pages/UtilsTesting";
 import AdminSettings from "@/pages/AdminSettings";
 import AdminProfessions from "@/pages/AdminProfessions";
 import AdminStaff from "@/pages/AdminStaff";
+import AdminStaffForm from "@/pages/AdminStaffForm";
+import AdminStaffDetail from "@/pages/AdminStaffDetail";
 import AdminAuditLog from "@/pages/AdminAuditLog";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -251,13 +253,49 @@ function App() {
         }
       />
 
-      {/* Staff */}
+      {/* Staff List */}
       <Route
         path="/admin/staff"
         element={
           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <AdminStaff />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* F20 - Staff Create */}
+      <Route
+        path="/admin/staff/create"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminStaffForm />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* F20 - Staff Edit */}
+      <Route
+        path="/admin/staff/:id/edit"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminStaffForm />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* F21 - Staff Detail */}
+      <Route
+        path="/admin/staff/:id"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminStaffDetail />
             </AdminLayout>
           </ProtectedRoute>
         }
