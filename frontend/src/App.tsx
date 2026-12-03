@@ -17,6 +17,7 @@ import AdminStaff from "@/pages/AdminStaff";
 import AdminStaffForm from "@/pages/AdminStaffForm";
 import AdminStaffDetail from "@/pages/AdminStaffDetail";
 import AdminAuditLog from "@/pages/AdminAuditLog";
+import AdminLocations from "@/pages/AdminLocations";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminLayout from "@/components/layouts/AdminLayout";
@@ -217,7 +218,7 @@ function App() {
         }
       />
 
-      {/* Admin Management - Super Admin Only */}
+      {/* Admin Management */}
       <Route
         path="/admin/admins"
         element={
@@ -265,7 +266,7 @@ function App() {
         }
       />
 
-      {/* F20 - Staff Create */}
+      {/* Staff Create */}
       <Route
         path="/admin/staff/create"
         element={
@@ -277,7 +278,7 @@ function App() {
         }
       />
 
-      {/* F20 - Staff Edit */}
+      {/* Staff Edit */}
       <Route
         path="/admin/staff/:id/edit"
         element={
@@ -289,7 +290,7 @@ function App() {
         }
       />
 
-      {/* F21 - Staff Detail */}
+      {/* Staff Detail */}
       <Route
         path="/admin/staff/:id"
         element={
@@ -308,6 +309,18 @@ function App() {
           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <AdminAuditLog />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* F22 - Locations */}
+      <Route
+        path="/admin/locations"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminLocations />
             </AdminLayout>
           </ProtectedRoute>
         }
