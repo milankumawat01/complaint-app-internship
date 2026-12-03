@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   createLocation,
   deleteLocation,
@@ -16,6 +17,8 @@ import Confirm from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
 
 function AdminLocations() {
+  const navigate = useNavigate();
+
   const [locations, setLocations] = useState<Location[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -164,13 +167,11 @@ function AdminLocations() {
       showToast("Location deleted successfully!", "success");
       setDeleteId(null);
       await fetchLocations();
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? "Unable to delete location. It may have sub-locations."
-          : "Unable to delete location.";
-
-      showToast(message, "error");
+    } catch {
+      showToast(
+        "Unable to delete location. It may have sub-locations.",
+        "error",
+      );
       setDeleteId(null);
     }
   };
@@ -228,7 +229,7 @@ function AdminLocations() {
         <>
           <div className="overflow-hidden rounded-lg border bg-white">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] text-left text-sm">
+              <table className="w-full min-w-[950px] text-left text-sm">
                 <thead className="bg-gray-50 text-gray-600">
                   <tr>
                     <th className="px-5 py-3 font-semibold">Name</th>
@@ -273,6 +274,15 @@ function AdminLocations() {
 
                       <td className="px-5 py-4">
                         <div className="flex flex-wrap gap-2">
+                          <button
+                            onClick={() =>
+                              navigate(`/admin/locations/${location.id}`)
+                            }
+                            className="rounded border px-3 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50"
+                          >
+                            View Details
+                          </button>
+
                           <button
                             onClick={() => openEditModal(location)}
                             className="rounded border px-3 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50"

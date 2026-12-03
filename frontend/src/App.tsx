@@ -18,6 +18,7 @@ import AdminStaffForm from "@/pages/AdminStaffForm";
 import AdminStaffDetail from "@/pages/AdminStaffDetail";
 import AdminAuditLog from "@/pages/AdminAuditLog";
 import AdminLocations from "@/pages/AdminLocations";
+import AdminLocationDetail from "@/pages/AdminLocationDetail";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminLayout from "@/components/layouts/AdminLayout";
@@ -321,6 +322,18 @@ function App() {
           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <AdminLocations />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* F23 - Location Detail */}
+      <Route
+        path="/admin/locations/:id"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminLocationDetail />
             </AdminLayout>
           </ProtectedRoute>
         }
