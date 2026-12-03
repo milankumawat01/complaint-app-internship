@@ -106,7 +106,16 @@ export const locationsHandlers = [
       id: Math.max(0, ...locations.map((x) => x.id)) + 1,
       ...body,
       is_active: true,
-      sub_locations: [],
+      sub_locations: [
+  {
+    id: 1,
+    location_id: 1,
+    name: "Floor 1",
+    floor: "1",
+    area_type: "common",
+    is_active: true,
+  },
+],
     };
 
     locations.push(item);

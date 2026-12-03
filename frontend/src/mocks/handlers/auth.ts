@@ -49,7 +49,7 @@ export const authHandlers = [
     }
 
     return HttpResponse.json(
-      { message: "Invalid email or password." },
+      { detail: "Invalid email or password." },
       { status: 401 },
     );
   }),
@@ -88,11 +88,23 @@ export const authHandlers = [
     return HttpResponse.json(createTokenPair("resident"));
   }),
 
+  
   // Refresh Token
   http.post(`${BASE}/auth/refresh`, async ({ request }) => {
-    await request.json();
+    const body = (await request.json()) as {
+      refresh_token?: string;
+    };
+
+    if (body.refresh_token !== "mock-refresh-token") {
+      return HttpResponse.json(
+        { detail: "Invalid refresh token" },
+        { status: 401 },
+      );
+    }
+
     return HttpResponse.json(createTokenPair("admin"));
   }),
+
 
   // Logout
   http.post(`${BASE}/auth/logout`, async ({ request }) => {

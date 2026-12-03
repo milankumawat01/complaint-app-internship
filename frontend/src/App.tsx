@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 
 import Login from "@/pages/Login";
+import ResidentLogin from "@/pages/ResidentLogin";
 import AdminAdmins from "@/pages/AdminAdmins";
 import FormTesting from "@/pages/FormTesting";
 import ImageViewerTesting from "@/pages/ImageViewerTesting";
@@ -39,10 +40,20 @@ function Home() {
         Frontend setup completed successfully!
       </p>
 
-      <Button>
-        Get Started
-        <ArrowRight />
-      </Button>
+      <div className="flex gap-3">
+        <Button onClick={() => (window.location.href = "/login")}>
+          Admin Login
+          <ArrowRight />
+        </Button>
+
+        <Button
+          onClick={() => (window.location.href = "/resident-login")}
+          variant="outline"
+        >
+          Resident Login
+          <ArrowRight />
+        </Button>
+      </div>
     </div>
   );
 }
@@ -188,6 +199,7 @@ function App() {
       {/* Public Routes */}
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/resident-login" element={<ResidentLogin />} />
 
       {/* Testing Routes */}
       <Route path="/components-test" element={<ComponentTesting />} />
@@ -315,7 +327,7 @@ function App() {
         }
       />
 
-      {/* F22 - Locations */}
+      {/* Locations */}
       <Route
         path="/admin/locations"
         element={
@@ -327,7 +339,7 @@ function App() {
         }
       />
 
-      {/* F23 - Location Detail */}
+      {/* Location Detail */}
       <Route
         path="/admin/locations/:id"
         element={

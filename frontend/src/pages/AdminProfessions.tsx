@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus, Pencil, Trash2, Briefcase } from "lucide-react";
 
 import DataTable, {
@@ -42,7 +42,7 @@ function AdminProfessions() {
   const [selectedProfession, setSelectedProfession] =
     useState<Profession | null>(null);
 
-  const loadProfessions = async () => {
+  const loadProfessions = useCallback(async () => {
     try {
       setLoading(true);
       setError(false);
@@ -55,11 +55,15 @@ function AdminProfessions() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [showToast]);
 
   useEffect(() => {
-    void loadProfessions();
-  }, []);
+    const timer = window.setTimeout(() => {
+      void loadProfessions();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [loadProfessions]);
 
   const filteredProfessions = useMemo(() => {
     return professions.filter((profession) =>
@@ -189,7 +193,6 @@ function AdminProfessions() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">
@@ -210,7 +213,6 @@ function AdminProfessions() {
         </button>
       </div>
 
-      {/* Summary Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex items-center gap-4 rounded-xl border bg-white p-5">
           <div className="rounded-lg bg-blue-100 p-3 text-blue-600">
@@ -218,9 +220,7 @@ function AdminProfessions() {
           </div>
 
           <div>
-            <p className="text-sm text-gray-500">
-              Total Professions
-            </p>
+            <p className="text-sm text-gray-500">Total Professions</p>
             <p className="text-2xl font-bold text-gray-800">
               {professions.length}
             </p>
@@ -233,9 +233,7 @@ function AdminProfessions() {
           </div>
 
           <div>
-            <p className="text-sm text-gray-500">
-              Active Professions
-            </p>
+            <p className="text-sm text-gray-500">Active Professions</p>
             <p className="text-2xl font-bold text-gray-800">
               {professions.filter((item) => item.is_active).length}
             </p>
@@ -243,14 +241,12 @@ function AdminProfessions() {
         </div>
       </div>
 
-      {/* Error State */}
       {error ? (
         <ErrorState
           message="Unable to load professions. Please try again."
           onRetry={() => void loadProfessions()}
         />
       ) : loading ? (
-        /* Loading State */
         <div className="rounded-xl border bg-white p-10 text-center">
           <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600" />
           <p className="mt-3 text-sm text-gray-500">
@@ -258,14 +254,8 @@ function AdminProfessions() {
           </p>
         </div>
       ) : filteredProfessions.length === 0 ? (
-        /* Empty State */
-        search ? (
-          <EmptyState />
-        ) : (
-          <EmptyState />
-        )
+        <EmptyState />
       ) : (
-        /* Professions Table */
         <DataTable
           columns={columns}
           data={paginatedProfessions}
@@ -308,7 +298,6 @@ function AdminProfessions() {
         />
       )}
 
-      {/* Add / Edit Modal */}
       <Modal
         isOpen={modalOpen}
         onClose={() => {
@@ -362,7 +351,6 @@ function AdminProfessions() {
         </form>
       </Modal>
 
-      {/* Delete Confirmation */}
       <Confirm
         isOpen={deleteOpen}
         title="Delete Profession"

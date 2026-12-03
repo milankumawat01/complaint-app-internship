@@ -9,7 +9,6 @@ import ErrorState from "@/components/ErrorState";
 import type { Admin } from "@/types/admin.types";
 import type { PageResponse } from "@/types/common.types";
 
-type SortDirection = "asc" | "desc";
 type AdminRole = "admin" | "super_admin";
 
 function AdminAdmins() {
@@ -19,10 +18,6 @@ function AdminAdmins() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const [role, setRole] = useState("");
-  const [sortBy, setSortBy] = useState<keyof Admin>("name");
-  const [sortDirection, setSortDirection] =
-    useState<SortDirection>("asc");
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -47,7 +42,7 @@ function AdminAdmins() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [resetSubmitting, setResetSubmitting] = useState(false);
 
-  const pageSize = 1;
+  const pageSize = 20;
 
   useEffect(() => {
     const fetchAdmins = async () => {
@@ -61,10 +56,7 @@ function AdminAdmins() {
             params: {
               page,
               page_size: pageSize,
-              search,
-              role: role || undefined,
-              sort_by: sortBy,
-              sort_order: sortDirection,
+              search: search || undefined,
             },
           },
         );
@@ -78,8 +70,8 @@ function AdminAdmins() {
       }
     };
 
-    fetchAdmins();
-  }, [page, search, role, sortBy, sortDirection, retryCount]);
+    void fetchAdmins();
+  }, [page, search, retryCount]);
 
   const resetForm = () => {
     setName("");
@@ -223,10 +215,10 @@ function AdminAdmins() {
   };
 
   const columns: DataTableColumn<Admin>[] = [
-    { key: "id", header: "ID", sortable: true },
-    { key: "name", header: "Name", sortable: true },
-    { key: "email", header: "Email", sortable: true },
-    { key: "role", header: "Role", sortable: true },
+    { key: "id", header: "ID" },
+    { key: "name", header: "Name" },
+    { key: "email", header: "Email" },
+    { key: "role", header: "Role" },
     {
       key: "is_active",
       header: "Status",
@@ -288,25 +280,6 @@ function AdminAdmins() {
             setPage(1);
           }}
           onPageChange={setPage}
-          onSortChange={(key, direction) => {
-            setSortBy(key);
-            setSortDirection(direction);
-            setPage(1);
-          }}
-          filters={
-            <select
-              value={role}
-              onChange={(event) => {
-                setRole(event.target.value);
-                setPage(1);
-              }}
-              className="w-full rounded-md border px-3 py-2 text-sm sm:w-auto"
-            >
-              <option value="">All roles</option>
-              <option value="admin">Admin</option>
-              <option value="super_admin">Super Admin</option>
-            </select>
-          }
           renderActions={(admin) => (
             <div className="flex flex-wrap gap-2">
               <button

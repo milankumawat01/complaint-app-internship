@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import api from "@/lib/api";
 import type { Settings } from "@/types/admin.types";
 import { useToast } from "@/components/ui/toast";
@@ -15,7 +15,7 @@ function AdminSettings() {
 
   const { showToast } = useToast();
 
-  const fetchSettings = async () => {
+  const fetchSettings = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
@@ -27,11 +27,15 @@ function AdminSettings() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchSettings();
-  }, []);
+    const timer = window.setTimeout(() => {
+      void fetchSettings();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [fetchSettings]);
 
   const handleChange = <K extends keyof Settings>(
     field: K,
@@ -80,17 +84,10 @@ function AdminSettings() {
     }
   };
 
-  if (loading) {
-    return <SkeletonLoader />;
-  }
+  if (loading) return <SkeletonLoader />;
 
   if (error) {
-    return (
-      <ErrorState
-        message={error}
-        onRetry={fetchSettings}
-      />
-    );
+    return <ErrorState message={error} onRetry={fetchSettings} />;
   }
 
   if (!settings) return null;
@@ -98,30 +95,23 @@ function AdminSettings() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">
-          System Settings
-        </h1>
+        <h1 className="text-2xl font-bold text-gray-900">System Settings</h1>
         <p className="mt-1 text-sm text-gray-500">
           Manage GPS, complaint numbering, shift timings and material requests.
         </p>
       </div>
 
-      {/* GPS Settings */}
       <section className="rounded-xl border bg-white p-5 shadow-sm">
         <h2 className="text-lg font-semibold text-gray-800">
           Location Settings
         </h2>
-
         <div className="mt-5 flex items-center justify-between gap-4">
           <div>
-            <p className="font-medium text-gray-700">
-              GPS Mandatory
-            </p>
+            <p className="font-medium text-gray-700">GPS Mandatory</p>
             <p className="text-sm text-gray-500">
               Require GPS location when submitting a complaint.
             </p>
           </div>
-
           <button
             type="button"
             role="switch"
@@ -142,48 +132,34 @@ function AdminSettings() {
         </div>
       </section>
 
-      {/* Complaint Number */}
       <section className="rounded-xl border bg-white p-5 shadow-sm">
         <h2 className="text-lg font-semibold text-gray-800">
           Complaint Settings
         </h2>
-
         <div className="mt-5 max-w-sm space-y-2">
           <label className="text-sm font-medium text-gray-700">
             Complaint Number Start
           </label>
-
           <input
             type="number"
             min="1"
             value={settings.complaint_number_start}
             onChange={(event) =>
-              handleChange(
-                "complaint_number_start",
-                Number(event.target.value),
-              )
+              handleChange("complaint_number_start", Number(event.target.value))
             }
             className="w-full rounded-lg border px-3 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           />
-
           <p className="text-xs text-gray-500">
             New complaint numbering will start from this number.
           </p>
         </div>
       </section>
 
-      {/* Shift Timings */}
       <section className="rounded-xl border bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-semibold text-gray-800">
-          Shift Timings
-        </h2>
-
+        <h2 className="text-lg font-semibold text-gray-800">Shift Timings</h2>
         <div className="mt-5 grid gap-6 sm:grid-cols-2">
           <div className="space-y-4">
-            <h3 className="font-medium text-gray-700">
-              Morning Shift
-            </h3>
-
+            <h3 className="font-medium text-gray-700">Morning Shift</h3>
             <div>
               <label className="mb-1 block text-sm text-gray-600">
                 Start Time
@@ -197,7 +173,6 @@ function AdminSettings() {
                 className="w-full rounded-lg border px-3 py-2 outline-none focus:border-blue-500"
               />
             </div>
-
             <div>
               <label className="mb-1 block text-sm text-gray-600">
                 End Time
@@ -214,10 +189,7 @@ function AdminSettings() {
           </div>
 
           <div className="space-y-4">
-            <h3 className="font-medium text-gray-700">
-              Night Shift
-            </h3>
-
+            <h3 className="font-medium text-gray-700">Night Shift</h3>
             <div>
               <label className="mb-1 block text-sm text-gray-600">
                 Start Time
@@ -231,7 +203,6 @@ function AdminSettings() {
                 className="w-full rounded-lg border px-3 py-2 outline-none focus:border-blue-500"
               />
             </div>
-
             <div>
               <label className="mb-1 block text-sm text-gray-600">
                 End Time
@@ -249,12 +220,10 @@ function AdminSettings() {
         </div>
       </section>
 
-      {/* Material Request Settings */}
       <section className="rounded-xl border bg-white p-5 shadow-sm">
         <h2 className="text-lg font-semibold text-gray-800">
           Material Request Settings
         </h2>
-
         <div className="mt-5 flex items-center justify-between gap-4">
           <div>
             <p className="font-medium text-gray-700">
@@ -264,7 +233,6 @@ function AdminSettings() {
               Automatically accept incoming material requests.
             </p>
           </div>
-
           <button
             type="button"
             role="switch"
@@ -292,7 +260,6 @@ function AdminSettings() {
         </div>
       </section>
 
-      {/* Save Button */}
       <div className="flex justify-end">
         <button
           type="button"

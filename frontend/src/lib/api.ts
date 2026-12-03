@@ -1,3 +1,4 @@
+
 import axios, {
   type InternalAxiosRequestConfig,
 } from "axios";
@@ -56,10 +57,25 @@ api.interceptors.response.use(
 
         return api(originalRequest);
       } catch {
+        let loginPath = "/login";
+
+        try {
+          const user = JSON.parse(
+            localStorage.getItem("user") || "{}",
+          );
+
+          if (user.role === "resident") {
+            loginPath = "/resident-login";
+          }
+        } catch {
+          // Use admin login if saved user data is invalid.
+        }
+
         localStorage.removeItem("access_token");
         localStorage.removeItem("refresh_token");
         localStorage.removeItem("user");
-        window.location.href = "/login";
+
+        window.location.href = loginPath;
       }
     }
 

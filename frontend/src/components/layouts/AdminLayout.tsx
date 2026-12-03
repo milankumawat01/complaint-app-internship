@@ -25,15 +25,15 @@ function AdminLayout({ children }: AdminLayoutProps) {
   const [profileOpen, setProfileOpen] = useState(false);
   const navigate = useNavigate();
 
-  // Get logged-in user's role
-  let userRole = "";
+  const userData = localStorage.getItem("user");
 
-  try {
-    const userData = localStorage.getItem("user");
-    userRole = userData ? JSON.parse(userData).role : "";
-  } catch {
-    userRole = "";
-  }
+  const userRole = (() => {
+    try {
+      return userData ? JSON.parse(userData).role : "";
+    } catch {
+      return "";
+    }
+  })();
 
   const menuItems = [
     { name: "Dashboard", path: "/admin", icon: LayoutDashboard },

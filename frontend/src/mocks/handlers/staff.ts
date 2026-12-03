@@ -59,9 +59,9 @@ const getPageResponse = <T,>(data: T[], request: Request) => {
 
 export const staffHandlers = [
   // 17. Get Professions
-  http.get(`${BASE}/admin/professions`, () =>
-    HttpResponse.json(professions),
-  ),
+  http.get(`${BASE}/admin/professions`, () => {
+    return HttpResponse.json(professions);
+  }),
 
   // 18. Create Profession
   http.post(`${BASE}/admin/professions`, async ({ request }) => {
@@ -74,6 +74,7 @@ export const staffHandlers = [
     };
 
     professions.push(newProfession);
+
     return HttpResponse.json(newProfession, { status: 201 });
   }),
 
@@ -91,6 +92,7 @@ export const staffHandlers = [
     }
 
     const body = (await request.json()) as Partial<Profession>;
+
     Object.assign(profession, body);
 
     return HttpResponse.json(profession);
@@ -116,6 +118,7 @@ export const staffHandlers = [
     }
 
     professions.splice(professions.indexOf(profession), 1);
+
     return new HttpResponse(null, { status: 204 });
   }),
 
@@ -133,6 +136,7 @@ export const staffHandlers = [
         item.contact.includes(search);
 
       const matchesStatus = !status || item.status === status;
+
       const matchesProfession =
         !professionId || item.profession.id === Number(professionId);
 
@@ -181,12 +185,16 @@ export const staffHandlers = [
       age: body.age,
       contact: body.contact,
       email: body.email,
-      profession: { id: profession.id, name: profession.name },
+      profession: {
+        id: profession.id,
+        name: profession.name,
+      },
       status: "ACTIVE",
       created_at: new Date().toISOString(),
     };
 
     staff.push(newStaff);
+
     return HttpResponse.json(newStaff, { status: 201 });
   }),
 
@@ -196,7 +204,10 @@ export const staffHandlers = [
 
     return item
       ? HttpResponse.json(item)
-      : HttpResponse.json({ detail: "Staff not found" }, { status: 404 });
+      : HttpResponse.json(
+          { detail: "Staff not found" },
+          { status: 404 },
+        );
   }),
 
   // 24. Update Staff
@@ -232,22 +243,31 @@ export const staffHandlers = [
       );
     }
 
-    const { profession_id, ...updates } = body;
-    Object.assign(item, updates);
+    // Validate profession before updating staff
+    let updatedProfession: Profession | undefined;
 
-    if (profession_id !== undefined) {
-      const profession = professions.find(
-        (entry) => entry.id === profession_id,
+    if (body.profession_id !== undefined) {
+      updatedProfession = professions.find(
+        (entry) => entry.id === body.profession_id,
       );
 
-      if (!profession) {
+      if (!updatedProfession) {
         return HttpResponse.json(
           { detail: "Profession not found" },
           { status: 404 },
         );
       }
+    }
 
-      item.profession = { id: profession.id, name: profession.name };
+    const { profession_id, ...updates } = body;
+
+    Object.assign(item, updates);
+
+    if (updatedProfession) {
+      item.profession = {
+        id: updatedProfession.id,
+        name: updatedProfession.name,
+      };
     }
 
     return HttpResponse.json(item);
@@ -265,6 +285,7 @@ export const staffHandlers = [
     }
 
     staff.splice(staff.indexOf(item), 1);
+
     return new HttpResponse(null, { status: 204 });
   }),
 
@@ -284,6 +305,7 @@ export const staffHandlers = [
     }
 
     item.status = body.status;
+
     return HttpResponse.json(item);
   }),
 
@@ -302,7 +324,9 @@ export const staffHandlers = [
   }),
 
   // 28. Get Current Staff
-  http.get(`${BASE}/staff/me`, () => HttpResponse.json(staff[0])),
+  http.get(`${BASE}/staff/me`, () => {
+    return HttpResponse.json(staff[0]);
+  }),
 
   // 29. Update Current Staff
   http.patch(`${BASE}/staff/me`, async ({ request }) => {

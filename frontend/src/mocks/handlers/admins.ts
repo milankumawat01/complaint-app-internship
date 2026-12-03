@@ -76,12 +76,63 @@ const auditLogs: AuditEvent[] = [
     action: "complaint.assigned",
     entity: "complaint",
     entity_id: 42,
-    data: {
-      staff_id: 5,
-    },
+    data: { staff_id: 5 },
     created_at: "2026-11-27T10:30:00Z",
   },
 ];
+
+// Current logged-in user
+function getCurrentActor() {
+  try {
+    const savedUser = localStorage.getItem("user");
+
+    if (savedUser) {
+      const user = JSON.parse(savedUser);
+
+      return {
+        id: user.id,
+        name: user.name,
+        role: user.role,
+      };
+    }
+  } catch {
+    // Use default actor if saved user is invalid.
+  }
+
+  return {
+    id: 2,
+    name: "Super Admin",
+    role: "super_admin",
+  };
+}
+
+// Add new Audit Log activity
+function addAuditLog(
+  entity: string,
+  action: string,
+  entityId: number,
+  data: Record<string, unknown>,
+) {
+  auditLogs.unshift({
+    id: Math.max(0, ...auditLogs.map((log) => log.id)) + 1,
+    actor: getCurrentActor(),
+    action,
+    entity,
+    entity_id: entityId,
+    data,
+    created_at: new Date().toISOString(),
+  });
+}
+
+const isAuthorized = (request: Request) =>
+  request.headers.get("Authorization") ===
+  "Bearer mock-access-token";
+
+const unauthorized = () =>
+  HttpResponse.json(
+    { detail: "Unauthorized" },
+    { status: 401 },
+  );
 
 const getPageResponse = <T,>(data: T[], request: Request) => {
   const url = new URL(request.url);
@@ -93,11 +144,17 @@ const getPageResponse = <T,>(data: T[], request: Request) => {
 
   const pageSize = Math.min(
     100,
-    Math.max(1, Number(url.searchParams.get("page_size") ?? 20)),
+    Math.max(
+      1,
+      Number(url.searchParams.get("page_size") ?? 20),
+    ),
   );
 
   return {
-    items: data.slice((page - 1) * pageSize, page * pageSize),
+    items: data.slice(
+      (page - 1) * pageSize,
+      page * pageSize,
+    ),
     total: data.length,
     page,
     page_size: pageSize,
@@ -106,130 +163,128 @@ const getPageResponse = <T,>(data: T[], request: Request) => {
 
 export const adminsHandlers = [
   // 9. Get Current Admin
-  http.get(`${BASE}/admin/me`, () =>
-    HttpResponse.json(admins[0]),
-  ),
+  http.get(`${BASE}/admin/me`, ({ request }) => {
+    if (!isAuthorized(request)) return unauthorized();
+
+    return HttpResponse.json(admins[0]);
+  }),
 
   // 10. Get Admin List
   http.get(`${BASE}/admin/admins`, ({ request }) => {
-    const token = request.headers.get("Authorization");
-
-    if (token === "Bearer expired-token") {
-      return HttpResponse.json(
-        { detail: "Token expired" },
-        { status: 401 },
-      );
-    }
+    if (!isAuthorized(request)) return unauthorized();
 
     const url = new URL(request.url);
 
     const search =
       url.searchParams.get("search")?.toLowerCase() ?? "";
 
-    const role = url.searchParams.get("role");
-    const sortBy = url.searchParams.get("sort_by") ?? "name";
-    const sortOrder = url.searchParams.get("sort_order") ?? "asc";
-
-    // Search and role filter
-    let filteredAdmins = admins.filter((admin) => {
-      const matchesSearch =
+    const filteredAdmins = admins.filter(
+      (admin) =>
         admin.name.toLowerCase().includes(search) ||
-        admin.email.toLowerCase().includes(search);
+        admin.email.toLowerCase().includes(search),
+    );
 
-      const matchesRole = !role || admin.role === role;
-
-      return matchesSearch && matchesRole;
-    });
-
-    // Server-side sorting
-    const allowedSortFields: (keyof Admin)[] = [
-      "id",
-      "name",
-      "email",
-      "role",
-      "is_active",
-      "created_at",
-    ];
-
-    if (allowedSortFields.includes(sortBy as keyof Admin)) {
-      filteredAdmins = [...filteredAdmins].sort((a, b) => {
-        const left = String(a[sortBy as keyof Admin]);
-        const right = String(b[sortBy as keyof Admin]);
-
-        const comparison = left.localeCompare(right, undefined, {
-          numeric: true,
-        });
-
-        return sortOrder === "desc" ? -comparison : comparison;
-      });
-    }
-
-    // Server-side pagination
     return HttpResponse.json(
       getPageResponse(filteredAdmins, request),
     );
   }),
 
   // 11. Create Admin
-  http.post(`${BASE}/admin/admins`, async ({ request }) => {
-    const body = (await request.json()) as {
-      name: string;
-      email: string;
-      password: string;
-      role: "admin" | "super_admin";
-    };
+  http.post(
+    `${BASE}/admin/admins`,
+    async ({ request }) => {
+      if (!isAuthorized(request)) return unauthorized();
 
-    const existingAdmin = admins.find(
-      (admin) => admin.email === body.email,
-    );
+      const body = (await request.json()) as {
+        name: string;
+        email: string;
+        password: string;
+        role: "admin" | "super_admin";
+      };
 
-    if (existingAdmin) {
-      return HttpResponse.json(
-        { detail: "Admin email already exists" },
-        { status: 409 },
+      const existingAdmin = admins.find(
+        (admin) => admin.email === body.email,
       );
-    }
 
-    const newAdmin: Admin = {
-      id: Math.max(0, ...admins.map((admin) => admin.id)) + 1,
-      name: body.name,
-      email: body.email,
-      role: body.role,
-      is_active: true,
-      created_at: new Date().toISOString(),
-    };
+      if (existingAdmin) {
+        return HttpResponse.json(
+          { detail: "Admin email already exists" },
+          { status: 409 },
+        );
+      }
 
-    admins.push(newAdmin);
+      const newAdmin: Admin = {
+        id:
+          Math.max(0, ...admins.map((admin) => admin.id)) + 1,
+        name: body.name,
+        email: body.email,
+        role: body.role,
+        is_active: true,
+        created_at: new Date().toISOString(),
+      };
 
-    return HttpResponse.json(newAdmin, { status: 201 });
-  }),
+      admins.push(newAdmin);
+
+      addAuditLog("admin", "admin.created", newAdmin.id, {
+        name: newAdmin.name,
+        email: newAdmin.email,
+        role: newAdmin.role,
+      });
+
+      return HttpResponse.json(newAdmin, {
+        status: 201,
+      });
+    },
+  ),
 
   // 12. Update Admin
-  http.patch(`${BASE}/admin/admins/:id`, async ({ params, request }) => {
-    const admin = admins.find(
-      (item) => item.id === Number(params.id),
-    );
+  http.patch(
+    `${BASE}/admin/admins/:id`,
+    async ({ params, request }) => {
+      if (!isAuthorized(request)) return unauthorized();
 
-    if (!admin) {
-      return HttpResponse.json(
-        { detail: "Admin not found" },
-        { status: 404 },
+      const admin = admins.find(
+        (item) => item.id === Number(params.id),
       );
-    }
 
-    const body = (await request.json()) as Partial<
-      Pick<Admin, "name" | "role" | "is_active">
-    >;
+      if (!admin) {
+        return HttpResponse.json(
+          { detail: "Admin not found" },
+          { status: 404 },
+        );
+      }
 
-    Object.assign(admin, body);
+      const body = (await request.json()) as Partial<
+        Pick<Admin, "name" | "role" | "is_active">
+      >;
 
-    return HttpResponse.json(admin);
-  }),
+      const previousStatus = admin.is_active;
+
+      Object.assign(admin, body);
+
+      let action = "admin.updated";
+
+      if (
+        body.is_active !== undefined &&
+        body.is_active !== previousStatus
+      ) {
+        action = body.is_active
+          ? "admin.enabled"
+          : "admin.disabled";
+      }
+
+      addAuditLog("admin", action, admin.id, body);
+
+      return HttpResponse.json(admin);
+    },
+  ),
 
   // 13. Reset Admin Password
   http.post(
     `${BASE}/admin/admins/:id/reset-password`,
     async ({ params, request }) => {
+      if (!isAuthorized(request)) return unauthorized();
+
       const admin = admins.find(
         (item) => item.id === Number(params.id),
       );
@@ -245,34 +300,61 @@ export const adminsHandlers = [
         new_password: string;
       };
 
-      return HttpResponse.json({
-        ok: Boolean(body.new_password),
-      });
+      if (!body.new_password) {
+        return HttpResponse.json(
+          { detail: "New password is required" },
+          { status: 400 },
+        );
+      }
+
+      addAuditLog(
+        "admin",
+        "admin.password_reset",
+        admin.id,
+        { message: "Admin password was reset" },
+      );
+
+      return HttpResponse.json({ ok: true });
     },
   ),
 
   // 14. Get Admin Settings
-  http.get(`${BASE}/admin/settings`, () =>
-    HttpResponse.json(settings),
-  ),
-
-  // 15. Update Admin Settings
-  http.patch(`${BASE}/admin/settings`, async ({ request }) => {
-    const body = (await request.json()) as Partial<Settings>;
-
-    settings = {
-      ...settings,
-      ...body,
-    };
+  http.get(`${BASE}/admin/settings`, ({ request }) => {
+    if (!isAuthorized(request)) return unauthorized();
 
     return HttpResponse.json(settings);
   }),
 
+  // 15. Update Admin Settings
+  http.patch(
+    `${BASE}/admin/settings`,
+    async ({ request }) => {
+      if (!isAuthorized(request)) return unauthorized();
+
+      const body = (await request.json()) as Partial<Settings>;
+
+      settings = { ...settings, ...body };
+
+      addAuditLog(
+        "settings",
+        "settings.updated",
+        1,
+        body,
+      );
+
+      return HttpResponse.json(settings);
+    },
+  ),
+
   // 16. Get Audit Log
   http.get(`${BASE}/admin/audit-log`, ({ request }) => {
+    if (!isAuthorized(request)) return unauthorized();
+
     const url = new URL(request.url);
 
-    const search = url.searchParams.get("search")?.toLowerCase() ?? "";
+    const search =
+      url.searchParams.get("search")?.toLowerCase() ?? "";
+
     const actorId = url.searchParams.get("actor_id");
     const entity = url.searchParams.get("entity");
     const from = url.searchParams.get("from");

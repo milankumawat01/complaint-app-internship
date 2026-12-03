@@ -72,10 +72,14 @@ function AdminLocationDetail() {
     } finally {
       setLoading(false);
     }
-  }, [id, retryCount]);
+  }, [id, retryCount, showToast]);
 
   useEffect(() => {
-    void loadDetails();
+    const timer = window.setTimeout(() => {
+      void loadDetails();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [loadDetails]);
 
   const openCreateModal = () => {
@@ -223,11 +227,13 @@ function AdminLocationDetail() {
 
         <div>
           <p className="text-xs text-gray-500">Status</p>
-          <span className={`mt-1 inline-block rounded-full px-3 py-1 text-xs font-medium ${
-            location.is_active
-              ? "bg-green-100 text-green-700"
-              : "bg-gray-100 text-gray-600"
-          }`}>
+          <span
+            className={`mt-1 inline-block rounded-full px-3 py-1 text-xs font-medium ${
+              location.is_active
+                ? "bg-green-100 text-green-700"
+                : "bg-gray-100 text-gray-600"
+            }`}
+          >
             {location.is_active ? "Active" : "Inactive"}
           </span>
         </div>
