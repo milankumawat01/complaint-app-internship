@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
+  Settings,
   LayoutDashboard,
   ClipboardList,
   Users,
@@ -11,6 +12,8 @@ import {
   LogOut,
   ShieldCheck,
   UserRound,
+  BriefcaseBusiness,
+  Activity,
 } from "lucide-react";
 
 type AdminLayoutProps = {
@@ -22,11 +25,30 @@ function AdminLayout({ children }: AdminLayoutProps) {
   const [profileOpen, setProfileOpen] = useState(false);
   const navigate = useNavigate();
 
+  // Get logged-in user's role
+  let userRole = "";
+
+  try {
+    const userData = localStorage.getItem("user");
+    userRole = userData ? JSON.parse(userData).role : "";
+  } catch {
+    userRole = "";
+  }
+
   const menuItems = [
     { name: "Dashboard", path: "/admin", icon: LayoutDashboard },
     { name: "Complaints", path: "/admin/complaints", icon: ClipboardList },
     { name: "Staff", path: "/admin/staff", icon: Users },
-    { name: "Admins", path: "/admin/admins", icon: ShieldCheck },
+    ...(userRole === "super_admin"
+      ? [{ name: "Admins", path: "/admin/admins", icon: ShieldCheck }]
+      : []),
+    {
+      name: "Professions",
+      path: "/admin/professions",
+      icon: BriefcaseBusiness,
+    },
+    { name: "Audit Log", path: "/admin/audit-log", icon: Activity },
+    { name: "Settings", path: "/admin/settings", icon: Settings },
   ];
 
   return (

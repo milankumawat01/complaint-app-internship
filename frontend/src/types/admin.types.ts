@@ -30,3 +30,8 @@ export type AuditEvent = {
   data: Record<string, unknown>;
   created_at: string;
 };
+export type Profession = {
+  id: number;
+  name: string;
+  is_active: boolean;
+};

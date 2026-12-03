@@ -15,4 +15,8 @@ async def test_login_bad_input(client):
 async def test_protected_route_no_token(client):
      
     resp = await client.get("/api/v1/admin/profile") 
+<<<<<<< HEAD
     assert resp.status_code == 401
+=======
+    assert resp.status_code == 401
+>>>>>>> 50e5c2d6f77ab7b97c4b2da01d461c1b78a7f433

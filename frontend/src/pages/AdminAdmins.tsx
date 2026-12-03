@@ -1,9 +1,7 @@
 
 import { useEffect, useState } from "react";
 import api from "@/lib/api";
-import DataTable, {
-  type DataTableColumn,
-} from "@/components/DataTable";
+import DataTable, { type DataTableColumn } from "@/components/DataTable";
 import Modal from "@/components/ui/modal";
 import Confirm from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
@@ -22,8 +20,7 @@ function AdminAdmins() {
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("");
   const [sortBy, setSortBy] = useState<keyof Admin>("name");
-  const [sortDirection, setSortDirection] =
-    useState<SortDirection>("asc");
+  const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
@@ -40,6 +37,13 @@ function AdminAdmins() {
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [adminToToggle, setAdminToToggle] = useState<Admin | null>(null);
+
+  // Reset password states
+  const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [resetAdmin, setResetAdmin] = useState<Admin | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [resetSubmitting, setResetSubmitting] = useState(false);
 
   const pageSize = 1;
 
@@ -166,6 +170,59 @@ function AdminAdmins() {
     }
   };
 
+  // Open Reset Password modal
+  const openResetPasswordModal = (admin: Admin) => {
+    setResetAdmin(admin);
+    setNewPassword("");
+    setConfirmPassword("");
+    setResetModalOpen(true);
+  };
+
+  // Close Reset Password modal
+  const closeResetPasswordModal = () => {
+    setResetModalOpen(false);
+    setResetAdmin(null);
+    setNewPassword("");
+    setConfirmPassword("");
+  };
+
+  // Submit Reset Password
+  const handleResetPassword = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ) => {
+    event.preventDefault();
+
+    if (!resetAdmin) return;
+
+    if (newPassword.length < 8) {
+      showToast("Password must be at least 8 characters.", "error");
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      showToast("Passwords do not match.", "error");
+      return;
+    }
+
+    try {
+      setResetSubmitting(true);
+
+      await api.post(
+        `/admin/admins/${resetAdmin.id}/reset-password`,
+        {
+          new_password: newPassword,
+        },
+      );
+
+      showToast("Admin password reset successfully!", "success");
+      closeResetPasswordModal();
+    } catch {
+      showToast("Admin password reset nahi ho paya.", "error");
+    } finally {
+      setResetSubmitting(false);
+    }
+  };
+
   const columns: DataTableColumn<Admin>[] = [
     { key: "id", header: "ID", sortable: true },
     { key: "name", header: "Name", sortable: true },
@@ -261,6 +318,14 @@ function AdminAdmins() {
               className="rounded-md border px-3 py-1 text-sm hover:bg-gray-100"
             >
               Edit
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openResetPasswordModal(admin)}
+              className="rounded-md border border-blue-200 px-3 py-1 text-sm text-blue-700 hover:bg-blue-50"
+            >
+              Reset Password
             </button>
 
             <button
@@ -375,6 +440,72 @@ function AdminAdmins() {
                 : modalMode === "create"
                   ? "Create Admin"
                   : "Save Changes"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Reset Password Modal */}
+      <Modal
+        isOpen={resetModalOpen}
+        onClose={closeResetPasswordModal}
+        title="Reset Admin Password"
+      >
+        <form onSubmit={handleResetPassword} className="space-y-4">
+          <p className="text-sm text-gray-600">
+            Reset password for{" "}
+            <strong>{resetAdmin?.name}</strong>
+          </p>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              New Password
+            </label>
+            <input
+              type="password"
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+              placeholder="Enter new password"
+              required
+              minLength={8}
+              className="w-full rounded-md border px-3 py-2 text-sm outline-none focus:border-blue-500"
+            />
+            <p className="mt-1 text-xs text-gray-500">
+              Password must be at least 8 characters.
+            </p>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Confirm New Password
+            </label>
+            <input
+              type="password"
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              placeholder="Confirm new password"
+              required
+              minLength={8}
+              className="w-full rounded-md border px-3 py-2 text-sm outline-none focus:border-blue-500"
+            />
+          </div>
+
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={closeResetPasswordModal}
+              disabled={resetSubmitting}
+              className="rounded-md border px-4 py-2 text-sm hover:bg-gray-100"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              disabled={resetSubmitting}
+              className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+            >
+              {resetSubmitting ? "Resetting..." : "Reset Password"}
             </button>
           </div>
         </form>

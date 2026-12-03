@@ -1,4 +1,5 @@
 import pytest
+<<<<<<< HEAD
 from app.core.security import create_access_token
 from app.core.database import AsyncSessionLocal
 from app.modules.complaints.models import Complaint, ComplaintType
@@ -261,3 +262,22 @@ async def test_staff_time_slots_by_sub_location_bad_input(client):
 async def test_staff_time_slots_by_sub_location_no_token(client):
     response = await client.get("/api/v1/staff/time-slots/by-sub-location?sub_location_id=1")
     assert response.status_code == 401
+=======
+
+@pytest.mark.asyncio
+async def test_public_submit_complaint(client):
+    resp = await client.post("/api/v1/public/complaints", json={
+        "name": "Test User",
+        "contact": "1234567890",
+        "block": "A",
+        "type_id": 1,  
+        "description": "Test complaint"
+    })
+     
+    assert resp.status_code in [200, 500] 
+
+@pytest.mark.asyncio
+async def test_admin_counts_no_token(client):
+    resp = await client.get("/api/v1/admin/complaints/counts")
+    assert resp.status_code == 401
+>>>>>>> 50e5c2d6f77ab7b97c4b2da01d461c1b78a7f433

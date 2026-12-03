@@ -26,4 +26,8 @@ async def test_create_admin_bad_input(client, test_admin):
     
     
     resp = await client.post("/api/v1/admin/", json={"email": "not-an-email", "password": "123"}, headers=headers)
+<<<<<<< HEAD
     assert resp.status_code == 422
+=======
+    assert resp.status_code == 422
+>>>>>>> 50e5c2d6f77ab7b97c4b2da01d461c1b78a7f433
