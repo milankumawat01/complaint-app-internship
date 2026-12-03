@@ -14,6 +14,7 @@ import {
   UserRound,
   BriefcaseBusiness,
   Activity,
+  KeyRound,
 } from "lucide-react";
 
 type AdminLayoutProps = {
@@ -40,7 +41,14 @@ function AdminLayout({ children }: AdminLayoutProps) {
     { name: "Complaints", path: "/admin/complaints", icon: ClipboardList },
     { name: "Staff", path: "/admin/staff", icon: Users },
     ...(userRole === "super_admin"
-      ? [{ name: "Admins", path: "/admin/admins", icon: ShieldCheck }]
+      ? [
+          { name: "Admins", path: "/admin/admins", icon: ShieldCheck },
+          {
+            name: "Reset Password",
+            path: "/admin/reset-password",
+            icon: KeyRound,
+          },
+        ]
       : []),
     {
       name: "Professions",

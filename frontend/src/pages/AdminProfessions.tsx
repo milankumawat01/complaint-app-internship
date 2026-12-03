@@ -193,6 +193,7 @@ function AdminProfessions() {
 
   return (
     <div className="space-y-6">
+      {/* Page Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">
@@ -213,6 +214,7 @@ function AdminProfessions() {
         </button>
       </div>
 
+      {/* Statistics Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex items-center gap-4 rounded-xl border bg-white p-5">
           <div className="rounded-lg bg-blue-100 p-3 text-blue-600">
@@ -241,6 +243,7 @@ function AdminProfessions() {
         </div>
       </div>
 
+      {/* Loading, Error, Empty and Data States */}
       {error ? (
         <ErrorState
           message="Unable to load professions. Please try again."
@@ -254,7 +257,11 @@ function AdminProfessions() {
           </p>
         </div>
       ) : filteredProfessions.length === 0 ? (
-        <EmptyState />
+        search ? (
+          <EmptyState />
+        ) : (
+          <EmptyState />
+        )
       ) : (
         <DataTable
           columns={columns}
@@ -298,6 +305,7 @@ function AdminProfessions() {
         />
       )}
 
+      {/* Add/Edit Profession Modal */}
       <Modal
         isOpen={modalOpen}
         onClose={() => {
@@ -351,6 +359,7 @@ function AdminProfessions() {
         </form>
       </Modal>
 
+      {/* Delete Confirmation */}
       <Confirm
         isOpen={deleteOpen}
         title="Delete Profession"

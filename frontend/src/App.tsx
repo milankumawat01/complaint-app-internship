@@ -20,6 +20,7 @@ import AdminStaffDetail from "@/pages/AdminStaffDetail";
 import AdminAuditLog from "@/pages/AdminAuditLog";
 import AdminLocations from "@/pages/AdminLocations";
 import AdminLocationDetail from "@/pages/AdminLocationDetail";
+import AdminResetPassword from "@/pages/AdminResetPassword";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminLayout from "@/components/layouts/AdminLayout";
@@ -242,6 +243,18 @@ function App() {
           </ProtectedRoute>
         }
       />
+       
+       {/* Reset Admin Password */}
+<Route
+  path="/admin/reset-password"
+  element={
+    <ProtectedRoute allowedRoles={["super_admin"]}>
+      <AdminLayout>
+        <AdminResetPassword />
+      </AdminLayout>
+    </ProtectedRoute>
+  }
+/>
 
       {/* Admin Settings */}
       <Route
