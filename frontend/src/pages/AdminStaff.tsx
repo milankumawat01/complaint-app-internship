@@ -15,6 +15,8 @@ import DataTable, {
 } from "@/components/DataTable";
 import Confirm from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
+import ErrorState from "@/components/ErrorState";
+import EmptyState from "@/components/EmptyState";
 
 import {
   getStaff,
@@ -41,12 +43,14 @@ function AdminStaff() {
   const [professionId, setProfessionId] = useState("");
 
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [selectedStaff, setSelectedStaff] = useState<Staff | null>(null);
   const [updating, setUpdating] = useState(false);
 
+  // Load professions
   useEffect(() => {
     const loadProfessions = async () => {
       try {
@@ -60,10 +64,12 @@ function AdminStaff() {
     void loadProfessions();
   }, []);
 
+  // Load staff
   useEffect(() => {
     const loadStaff = async () => {
       try {
         setLoading(true);
+        setError(false);
 
         const response = await getStaff({
           page,
@@ -80,6 +86,7 @@ function AdminStaff() {
         setStaff(response.items);
         setTotal(response.total);
       } catch {
+        setError(true);
         showToast("Failed to load staff.", "error");
       } finally {
         setLoading(false);
@@ -89,6 +96,7 @@ function AdminStaff() {
     void loadStaff();
   }, [page, search, status, professionId, retryCount]);
 
+  // Activate / Deactivate staff
   const handleToggleStatus = async () => {
     if (!selectedStaff) return;
 
@@ -159,7 +167,8 @@ function AdminStaff() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* Page Header */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">
             Staff Management
@@ -172,13 +181,14 @@ function AdminStaff() {
         <button
           type="button"
           onClick={() => navigate("/admin/staff/create")}
-          className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 sm:w-auto"
         >
           <Plus size={18} />
           Add Staff
         </button>
       </div>
 
+      {/* Summary Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="flex items-center gap-4 rounded-xl border bg-white p-5">
           <div className="rounded-lg bg-blue-100 p-3 text-blue-600">
@@ -215,91 +225,112 @@ function AdminStaff() {
         </div>
       </div>
 
-      <DataTable
-        columns={columns}
-        data={staff}
-        total={total}
-        page={page}
-        pageSize={pageSize}
-        searchValue={search}
-        onSearchChange={(value) => {
-          setSearch(value);
-          setPage(1);
-        }}
-        onPageChange={setPage}
-        getRowId={(item) => item.id}
-        loading={loading}
-        emptyMessage="No staff found."
-        filters={
-          <div className="flex flex-wrap gap-2">
-            <select
-              value={status}
-              onChange={(event) => {
-                setStatus(event.target.value);
-                setPage(1);
-              }}
-              className="rounded-lg border px-3 py-2 text-sm"
-            >
-              <option value="">All Status</option>
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive</option>
-            </select>
+      {/* Error State */}
+      {error ? (
+        <ErrorState
+          message="Unable to load staff. Please try again."
+          onRetry={() => setRetryCount((count) => count + 1)}
+        />
+      ) : loading ? (
+        /* Loading State */
+        <div className="rounded-xl border bg-white p-10 text-center">
+          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600" />
+          <p className="mt-3 text-sm text-gray-500">
+            Loading staff...
+          </p>
+        </div>
+      ) : staff.length === 0 ? (
+        /* Empty State */
+        <EmptyState />
+      ) : (
+        /* Staff Table */
+        <DataTable
+          columns={columns}
+          data={staff}
+          total={total}
+          page={page}
+          pageSize={pageSize}
+          searchValue={search}
+          onSearchChange={(value) => {
+            setSearch(value);
+            setPage(1);
+          }}
+          onPageChange={setPage}
+          getRowId={(item) => item.id}
+          loading={false}
+          emptyMessage="No staff found."
+          filters={
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+              <select
+                value={status}
+                onChange={(event) => {
+                  setStatus(event.target.value);
+                  setPage(1);
+                }}
+                className="w-full rounded-lg border px-3 py-2 text-sm sm:w-auto"
+              >
+                <option value="">All Status</option>
+                <option value="ACTIVE">Active</option>
+                <option value="INACTIVE">Inactive</option>
+              </select>
 
-            <select
-              value={professionId}
-              onChange={(event) => {
-                setProfessionId(event.target.value);
-                setPage(1);
-              }}
-              className="rounded-lg border px-3 py-2 text-sm"
-            >
-              <option value="">All Professions</option>
-              {professions.map((profession) => (
-                <option key={profession.id} value={profession.id}>
-                  {profession.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        }
-        renderActions={(item) => (
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => navigate(`/admin/staff/${item.id}`)}
-              className="flex items-center gap-1 rounded-md bg-gray-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-800"
-            >
-              <Eye size={14} />
-              View
-            </button>
+              <select
+                value={professionId}
+                onChange={(event) => {
+                  setProfessionId(event.target.value);
+                  setPage(1);
+                }}
+                className="w-full rounded-lg border px-3 py-2 text-sm sm:w-auto"
+              >
+                <option value="">All Professions</option>
+                {professions.map((profession) => (
+                  <option key={profession.id} value={profession.id}>
+                    {profession.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          }
+          renderActions={(item) => (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => navigate(`/admin/staff/${item.id}`)}
+                className="flex items-center gap-1 rounded-md bg-gray-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-800"
+              >
+                <Eye size={14} />
+                View
+              </button>
 
-            <button
-              type="button"
-              onClick={() => navigate(`/admin/staff/${item.id}/edit`)}
-              className="flex items-center gap-1 rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
-            >
-              <Pencil size={14} />
-              Edit
-            </button>
+              <button
+                type="button"
+                onClick={() => navigate(`/admin/staff/${item.id}/edit`)}
+                className="flex items-center gap-1 rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+              >
+                <Pencil size={14} />
+                Edit
+              </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedStaff(item);
-                setConfirmOpen(true);
-              }}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium text-white ${
-                item.status === "ACTIVE"
-                  ? "bg-red-600 hover:bg-red-700"
-                  : "bg-green-600 hover:bg-green-700"
-              }`}
-            >
-              {item.status === "ACTIVE" ? "Deactivate" : "Activate"}
-            </button>
-          </div>
-        )}
-      />
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedStaff(item);
+                  setConfirmOpen(true);
+                }}
+                className={`rounded-md px-3 py-1.5 text-sm font-medium text-white ${
+                  item.status === "ACTIVE"
+                    ? "bg-red-600 hover:bg-red-700"
+                    : "bg-green-600 hover:bg-green-700"
+                }`}
+              >
+                {item.status === "ACTIVE" ? "Deactivate" : "Activate"}
+              </button>
+            </div>
+          )}
+        />
+      )}
 
+      {/* Confirmation Modal */}
       <Confirm
         isOpen={confirmOpen}
         title={

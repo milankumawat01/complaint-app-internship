@@ -8,6 +8,8 @@ import DataTable, {
 import Modal from "@/components/ui/modal";
 import Confirm from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
+import ErrorState from "@/components/ErrorState";
+import EmptyState from "@/components/EmptyState";
 
 import {
   getProfessions,
@@ -23,6 +25,8 @@ function AdminProfessions() {
 
   const [professions, setProfessions] = useState<Profession[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const pageSize = 10;
@@ -34,15 +38,19 @@ function AdminProfessions() {
   const [saving, setSaving] = useState(false);
 
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [selectedProfession, setSelectedProfession] =
     useState<Profession | null>(null);
 
   const loadProfessions = async () => {
     try {
       setLoading(true);
+      setError(false);
+
       const data = await getProfessions();
       setProfessions(data);
     } catch {
+      setError(true);
       showToast("Failed to load professions.", "error");
     } finally {
       setLoading(false);
@@ -112,6 +120,7 @@ function AdminProfessions() {
       setProfessionName("");
       setEditingProfession(null);
       setPage(1);
+
       await loadProfessions();
     } catch {
       showToast("Failed to save profession.", "error");
@@ -124,11 +133,14 @@ function AdminProfessions() {
     if (!selectedProfession) return;
 
     try {
+      setDeleting(true);
+
       await deleteProfession(selectedProfession.id);
 
       showToast("Profession deleted successfully!", "success");
       setDeleteOpen(false);
       setSelectedProfession(null);
+
       await loadProfessions();
     } catch (error: unknown) {
       const status = (
@@ -143,6 +155,8 @@ function AdminProfessions() {
       } else {
         showToast("Failed to delete profession.", "error");
       }
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -175,6 +189,7 @@ function AdminProfessions() {
 
   return (
     <div className="space-y-6">
+      {/* Page Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">
@@ -188,20 +203,24 @@ function AdminProfessions() {
         <button
           type="button"
           onClick={openAddModal}
-          className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 sm:w-auto"
         >
           <Plus size={18} />
           Add Profession
         </button>
       </div>
 
+      {/* Summary Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex items-center gap-4 rounded-xl border bg-white p-5">
           <div className="rounded-lg bg-blue-100 p-3 text-blue-600">
             <Briefcase size={24} />
           </div>
+
           <div>
-            <p className="text-sm text-gray-500">Total Professions</p>
+            <p className="text-sm text-gray-500">
+              Total Professions
+            </p>
             <p className="text-2xl font-bold text-gray-800">
               {professions.length}
             </p>
@@ -212,8 +231,11 @@ function AdminProfessions() {
           <div className="rounded-lg bg-green-100 p-3 text-green-600">
             <Briefcase size={24} />
           </div>
+
           <div>
-            <p className="text-sm text-gray-500">Active Professions</p>
+            <p className="text-sm text-gray-500">
+              Active Professions
+            </p>
             <p className="text-2xl font-bold text-gray-800">
               {professions.filter((item) => item.is_active).length}
             </p>
@@ -221,47 +243,72 @@ function AdminProfessions() {
         </div>
       </div>
 
-      <DataTable
-        columns={columns}
-        data={paginatedProfessions}
-        total={filteredProfessions.length}
-        page={page}
-        pageSize={pageSize}
-        searchValue={search}
-        onSearchChange={(value) => {
-          setSearch(value);
-          setPage(1);
-        }}
-        onPageChange={setPage}
-        getRowId={(profession) => profession.id}
-        loading={loading}
-        emptyMessage="No professions found."
-        renderActions={(profession) => (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => openEditModal(profession)}
-              className="rounded-md p-2 text-blue-600 hover:bg-blue-50"
-              title="Edit profession"
-            >
-              <Pencil size={17} />
-            </button>
+      {/* Error State */}
+      {error ? (
+        <ErrorState
+          message="Unable to load professions. Please try again."
+          onRetry={() => void loadProfessions()}
+        />
+      ) : loading ? (
+        /* Loading State */
+        <div className="rounded-xl border bg-white p-10 text-center">
+          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600" />
+          <p className="mt-3 text-sm text-gray-500">
+            Loading professions...
+          </p>
+        </div>
+      ) : filteredProfessions.length === 0 ? (
+        /* Empty State */
+        search ? (
+          <EmptyState />
+        ) : (
+          <EmptyState />
+        )
+      ) : (
+        /* Professions Table */
+        <DataTable
+          columns={columns}
+          data={paginatedProfessions}
+          total={filteredProfessions.length}
+          page={page}
+          pageSize={pageSize}
+          searchValue={search}
+          onSearchChange={(value) => {
+            setSearch(value);
+            setPage(1);
+          }}
+          onPageChange={setPage}
+          getRowId={(profession) => profession.id}
+          loading={false}
+          emptyMessage="No professions found."
+          renderActions={(profession) => (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => openEditModal(profession)}
+                className="rounded-md p-2 text-blue-600 hover:bg-blue-50"
+                title="Edit profession"
+              >
+                <Pencil size={17} />
+              </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedProfession(profession);
-                setDeleteOpen(true);
-              }}
-              className="rounded-md p-2 text-red-600 hover:bg-red-50"
-              title="Delete profession"
-            >
-              <Trash2 size={17} />
-            </button>
-          </div>
-        )}
-      />
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedProfession(profession);
+                  setDeleteOpen(true);
+                }}
+                className="rounded-md p-2 text-red-600 hover:bg-red-50"
+                title="Delete profession"
+              >
+                <Trash2 size={17} />
+              </button>
+            </div>
+          )}
+        />
+      )}
 
+      {/* Add / Edit Modal */}
       <Modal
         isOpen={modalOpen}
         onClose={() => {
@@ -290,7 +337,7 @@ function AdminProfessions() {
             />
           </div>
 
-          <div className="flex justify-end gap-3">
+          <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
             <button
               type="button"
               disabled={saving}
@@ -315,16 +362,19 @@ function AdminProfessions() {
         </form>
       </Modal>
 
+      {/* Delete Confirmation */}
       <Confirm
         isOpen={deleteOpen}
         title="Delete Profession"
         message={`Are you sure you want to delete "${selectedProfession?.name ?? ""}"?`}
-        confirmText="Delete"
+        confirmText={deleting ? "Deleting..." : "Delete"}
         cancelText="Cancel"
         onConfirm={handleDelete}
         onCancel={() => {
-          setDeleteOpen(false);
-          setSelectedProfession(null);
+          if (!deleting) {
+            setDeleteOpen(false);
+            setSelectedProfession(null);
+          }
         }}
       />
     </div>

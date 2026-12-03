@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import Confirm from "@/components/ui/confirm";
+import ErrorState from "@/components/ErrorState";
 import { useToast } from "@/components/ui/toast";
 
 import {
@@ -33,6 +34,8 @@ function AdminStaffDetail() {
   const [staff, setStaff] = useState<Staff | null>(null);
   const [complaints, setComplaints] = useState<StaffComplaint[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   const [actionLoading, setActionLoading] = useState(false);
 
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -42,10 +45,16 @@ function AdminStaffDetail() {
 
   useEffect(() => {
     const loadDetails = async () => {
-      if (!id) return;
+      if (!id || !Number.isFinite(Number(id))) {
+        setLoading(false);
+        setError(false);
+        setStaff(null);
+        return;
+      }
 
       try {
         setLoading(true);
+        setError(false);
 
         const staffId = Number(id);
 
@@ -57,6 +66,7 @@ function AdminStaffDetail() {
         setStaff(staffData);
         setComplaints(complaintData.items);
       } catch {
+        setError(true);
         showToast("Failed to load staff details.", "error");
       } finally {
         setLoading(false);
@@ -64,7 +74,7 @@ function AdminStaffDetail() {
     };
 
     void loadDetails();
-  }, [id]);
+  }, [id, retryCount]);
 
   const handleAction = async () => {
     if (!staff) return;
@@ -106,15 +116,30 @@ function AdminStaffDetail() {
 
   if (loading) {
     return (
-      <div className="py-12 text-center text-gray-500">
-        Loading staff details...
+      <div className="flex min-h-60 items-center justify-center">
+        <div className="text-center">
+          <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600" />
+          <p className="text-sm text-gray-500">
+            Loading staff details...
+          </p>
+        </div>
       </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <ErrorState
+        message="Unable to load staff details. Please try again."
+        onRetry={() => setRetryCount((count) => count + 1)}
+      />
     );
   }
 
   if (!staff) {
     return (
-      <div className="space-y-4 rounded-xl border bg-white p-8 text-center">
+      <div className="space-y-4 rounded-xl border bg-white p-6 text-center sm:p-8">
+        <UserRound size={36} className="mx-auto text-gray-400" />
         <p className="text-gray-600">Staff details not found.</p>
         <button
           type="button"
@@ -129,7 +154,8 @@ function AdminStaffDetail() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* Header */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <button
             type="button"
@@ -148,7 +174,7 @@ function AdminStaffDetail() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
           <button
             type="button"
             onClick={() =>
@@ -176,7 +202,7 @@ function AdminStaffDetail() {
               setActionType("delete");
               setConfirmOpen(true);
             }}
-            className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+            className="flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
           >
             <Trash2 size={16} />
             Delete
@@ -184,14 +210,15 @@ function AdminStaffDetail() {
         </div>
       </div>
 
-      <div className="rounded-xl border bg-white p-6">
-        <div className="mb-6 flex items-center gap-3">
+      {/* Staff Profile */}
+      <div className="rounded-xl border bg-white p-4 sm:p-6">
+        <div className="mb-6 flex flex-wrap items-center gap-3">
           <div className="rounded-full bg-blue-100 p-3 text-blue-600">
             <User size={28} />
           </div>
 
-          <div>
-            <h2 className="text-xl font-semibold text-gray-800">
+          <div className="min-w-0 flex-1">
+            <h2 className="break-words text-xl font-semibold text-gray-800">
               {staff.name}
             </h2>
             <p className="text-sm text-gray-500">
@@ -200,7 +227,7 @@ function AdminStaffDetail() {
           </div>
 
           <span
-            className={`ml-auto rounded-full px-3 py-1 text-xs font-medium ${
+            className={`rounded-full px-3 py-1 text-xs font-medium ${
               staff.status === "ACTIVE"
                 ? "bg-green-100 text-green-700"
                 : "bg-red-100 text-red-700"
@@ -211,32 +238,38 @@ function AdminStaffDetail() {
         </div>
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="flex items-center gap-3">
-            <UserRound className="text-gray-400" />
+          <div className="flex min-w-0 items-center gap-3">
+            <UserRound className="shrink-0 text-gray-400" />
             <div>
               <p className="text-xs text-gray-500">Age</p>
-              <p className="font-medium text-gray-800">{staff.age} years</p>
+              <p className="font-medium text-gray-800">
+                {staff.age} years
+              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Mail className="text-gray-400" />
-            <div>
+          <div className="flex min-w-0 items-center gap-3">
+            <Mail className="shrink-0 text-gray-400" />
+            <div className="min-w-0">
               <p className="text-xs text-gray-500">Email</p>
-              <p className="font-medium text-gray-800">{staff.email}</p>
+              <p className="break-all font-medium text-gray-800">
+                {staff.email}
+              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Phone className="text-gray-400" />
+          <div className="flex min-w-0 items-center gap-3">
+            <Phone className="shrink-0 text-gray-400" />
             <div>
               <p className="text-xs text-gray-500">Contact</p>
-              <p className="font-medium text-gray-800">{staff.contact}</p>
+              <p className="break-words font-medium text-gray-800">
+                {staff.contact}
+              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Briefcase className="text-gray-400" />
+          <div className="flex min-w-0 items-center gap-3">
+            <Briefcase className="shrink-0 text-gray-400" />
             <div>
               <p className="text-xs text-gray-500">Profession</p>
               <p className="font-medium text-gray-800">
@@ -245,8 +278,8 @@ function AdminStaffDetail() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Calendar className="text-gray-400" />
+          <div className="flex min-w-0 items-center gap-3">
+            <Calendar className="shrink-0 text-gray-400" />
             <div>
               <p className="text-xs text-gray-500">Created At</p>
               <p className="font-medium text-gray-800">
@@ -257,9 +290,10 @@ function AdminStaffDetail() {
         </div>
       </div>
 
-      <div className="rounded-xl border bg-white p-6">
+      {/* Complaint History */}
+      <div className="rounded-xl border bg-white p-4 sm:p-6">
         <div className="mb-5 flex items-center gap-3">
-          <FileText className="text-blue-600" size={22} />
+          <FileText className="shrink-0 text-blue-600" size={22} />
           <div>
             <h2 className="text-lg font-semibold text-gray-800">
               Complaint History
@@ -271,7 +305,7 @@ function AdminStaffDetail() {
         </div>
 
         {complaints.length === 0 ? (
-          <div className="rounded-lg bg-gray-50 py-10 text-center">
+          <div className="rounded-lg bg-gray-50 px-4 py-10 text-center">
             <FileText
               size={32}
               className="mx-auto mb-3 text-gray-400"
@@ -285,7 +319,7 @@ function AdminStaffDetail() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full min-w-[650px] text-left text-sm">
               <thead className="border-b bg-gray-50 text-gray-600">
                 <tr>
                   <th className="p-3">Complaint ID</th>
@@ -319,6 +353,7 @@ function AdminStaffDetail() {
         )}
       </div>
 
+      {/* Confirmation Modal */}
       <Confirm
         isOpen={confirmOpen}
         title={

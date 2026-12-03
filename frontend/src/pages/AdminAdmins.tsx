@@ -5,6 +5,7 @@ import DataTable, { type DataTableColumn } from "@/components/DataTable";
 import Modal from "@/components/ui/modal";
 import Confirm from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
+import ErrorState from "@/components/ErrorState";
 import type { Admin } from "@/types/admin.types";
 import type { PageResponse } from "@/types/common.types";
 
@@ -20,8 +21,10 @@ function AdminAdmins() {
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("");
   const [sortBy, setSortBy] = useState<keyof Admin>("name");
-  const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
-  const [loading, setLoading] = useState(false);
+  const [sortDirection, setSortDirection] =
+    useState<SortDirection>("asc");
+
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
 
@@ -38,7 +41,6 @@ function AdminAdmins() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [adminToToggle, setAdminToToggle] = useState<Admin | null>(null);
 
-  // Reset password states
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [resetAdmin, setResetAdmin] = useState<Admin | null>(null);
   const [newPassword, setNewPassword] = useState("");
@@ -70,7 +72,7 @@ function AdminAdmins() {
         setAdmins(response.data.items);
         setTotal(response.data.total);
       } catch {
-        setError("Admin data load nahi ho paya.");
+        setError("Unable to load admins. Please try again.");
       } finally {
         setLoading(false);
       }
@@ -170,7 +172,6 @@ function AdminAdmins() {
     }
   };
 
-  // Open Reset Password modal
   const openResetPasswordModal = (admin: Admin) => {
     setResetAdmin(admin);
     setNewPassword("");
@@ -178,7 +179,6 @@ function AdminAdmins() {
     setResetModalOpen(true);
   };
 
-  // Close Reset Password modal
   const closeResetPasswordModal = () => {
     setResetModalOpen(false);
     setResetAdmin(null);
@@ -186,7 +186,6 @@ function AdminAdmins() {
     setConfirmPassword("");
   };
 
-  // Submit Reset Password
   const handleResetPassword = async (
     event: React.FormEvent<HTMLFormElement>,
   ) => {
@@ -247,7 +246,7 @@ function AdminAdmins() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold text-gray-800">
             Admin Management
@@ -260,94 +259,93 @@ function AdminAdmins() {
         <button
           type="button"
           onClick={openCreateModal}
-          className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 sm:w-auto"
         >
           + Create Admin
         </button>
       </div>
 
-      {error && (
-        <div className="rounded-md bg-red-50 p-3 text-sm text-red-700">
-          {error}
-          <button
-            type="button"
-            onClick={() => setRetryCount((count) => count + 1)}
-            className="ml-3 font-semibold underline"
-          >
-            Retry
-          </button>
+      {error ? (
+        <ErrorState
+          message={error}
+          onRetry={() => setRetryCount((count) => count + 1)}
+        />
+      ) : loading ? (
+        <div className="flex flex-col items-center justify-center rounded-lg border bg-white py-12">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600" />
+          <p className="mt-3 text-sm text-gray-500">Loading admins...</p>
         </div>
-      )}
-
-      <DataTable
-        columns={columns}
-        data={admins}
-        total={total}
-        page={page}
-        pageSize={pageSize}
-        searchValue={search}
-        onSearchChange={(value) => {
-          setSearch(value);
-          setPage(1);
-        }}
-        onPageChange={setPage}
-        onSortChange={(key, direction) => {
-          setSortBy(key);
-          setSortDirection(direction);
-          setPage(1);
-        }}
-        filters={
-          <select
-            value={role}
-            onChange={(event) => {
-              setRole(event.target.value);
-              setPage(1);
-            }}
-            className="rounded-md border px-3 py-2 text-sm"
-          >
-            <option value="">All roles</option>
-            <option value="admin">Admin</option>
-            <option value="super_admin">Super Admin</option>
-          </select>
-        }
-        renderActions={(admin) => (
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => openEditModal(admin)}
-              className="rounded-md border px-3 py-1 text-sm hover:bg-gray-100"
-            >
-              Edit
-            </button>
-
-            <button
-              type="button"
-              onClick={() => openResetPasswordModal(admin)}
-              className="rounded-md border border-blue-200 px-3 py-1 text-sm text-blue-700 hover:bg-blue-50"
-            >
-              Reset Password
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setAdminToToggle(admin);
-                setConfirmOpen(true);
+      ) : (
+        <DataTable
+          columns={columns}
+          data={admins}
+          total={total}
+          page={page}
+          pageSize={pageSize}
+          searchValue={search}
+          onSearchChange={(value) => {
+            setSearch(value);
+            setPage(1);
+          }}
+          onPageChange={setPage}
+          onSortChange={(key, direction) => {
+            setSortBy(key);
+            setSortDirection(direction);
+            setPage(1);
+          }}
+          filters={
+            <select
+              value={role}
+              onChange={(event) => {
+                setRole(event.target.value);
+                setPage(1);
               }}
-              className={`rounded-md px-3 py-1 text-sm text-white ${
-                admin.is_active
-                  ? "bg-red-600 hover:bg-red-700"
-                  : "bg-green-600 hover:bg-green-700"
-              }`}
+              className="w-full rounded-md border px-3 py-2 text-sm sm:w-auto"
             >
-              {admin.is_active ? "Disable" : "Enable"}
-            </button>
-          </div>
-        )}
-        getRowId={(admin) => admin.id}
-        loading={loading}
-        emptyMessage="No admins found."
-      />
+              <option value="">All roles</option>
+              <option value="admin">Admin</option>
+              <option value="super_admin">Super Admin</option>
+            </select>
+          }
+          renderActions={(admin) => (
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => openEditModal(admin)}
+                className="rounded-md border px-3 py-1 text-sm hover:bg-gray-100"
+              >
+                Edit
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openResetPasswordModal(admin)}
+                className="rounded-md border border-blue-200 px-3 py-1 text-sm text-blue-700 hover:bg-blue-50"
+              >
+                Reset Password
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setAdminToToggle(admin);
+                  setConfirmOpen(true);
+                }}
+                className={`rounded-md px-3 py-1 text-sm text-white ${
+                  admin.is_active
+                    ? "bg-red-600 hover:bg-red-700"
+                    : "bg-green-600 hover:bg-green-700"
+                }`}
+              >
+                {admin.is_active ? "Disable" : "Enable"}
+              </button>
+            </div>
+          )}
+          getRowId={(admin) => admin.id}
+          loading={false}
+          emptyMessage="No admins found."
+        />
+      )}
 
       <Modal
         isOpen={modalOpen}
@@ -420,7 +418,7 @@ function AdminAdmins() {
             </select>
           </div>
 
-          <div className="flex justify-end gap-3 pt-2">
+          <div className="flex flex-col-reverse justify-end gap-3 pt-2 sm:flex-row">
             <button
               type="button"
               onClick={closeModal}
@@ -445,7 +443,6 @@ function AdminAdmins() {
         </form>
       </Modal>
 
-      {/* Reset Password Modal */}
       <Modal
         isOpen={resetModalOpen}
         onClose={closeResetPasswordModal}
@@ -453,8 +450,7 @@ function AdminAdmins() {
       >
         <form onSubmit={handleResetPassword} className="space-y-4">
           <p className="text-sm text-gray-600">
-            Reset password for{" "}
-            <strong>{resetAdmin?.name}</strong>
+            Reset password for <strong>{resetAdmin?.name}</strong>
           </p>
 
           <div>
@@ -490,7 +486,7 @@ function AdminAdmins() {
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-2">
+          <div className="flex flex-col-reverse justify-end gap-3 pt-2 sm:flex-row">
             <button
               type="button"
               onClick={closeResetPasswordModal}
