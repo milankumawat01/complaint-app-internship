@@ -1,6 +1,10 @@
 
 import api from "@/lib/api";
-import type { Complaint, ComplaintStatus } from "@/types/complaint.types";
+import type {
+  Complaint,
+  ComplaintStatus,
+  ComplaintType,
+} from "@/types/complaint.types";
 
 type ApiComplaint = {
   id: number;
@@ -40,7 +44,11 @@ type ComplaintListResponse = {
 
 export type ComplaintFilters = {
   search?: string;
-  status?: string;
+  status?: ComplaintStatus;
+  type_id?: number;
+  staff_id?: number;
+  from?: string;
+  to?: string;
   page?: number;
   page_size?: number;
 };
@@ -78,7 +86,9 @@ const mapComplaint = (item: ApiComplaint): Complaint => ({
   created_at: item.created_at,
 });
 
-export const getComplaints = async (filters: ComplaintFilters = {}) => {
+export const getComplaints = async (
+  filters: ComplaintFilters = {},
+) => {
   const response = await api.get<ComplaintListResponse>(
     "/admin/complaints",
     { params: filters },
@@ -93,6 +103,14 @@ export const getComplaints = async (filters: ComplaintFilters = {}) => {
 export const getComplaintCounts = async (): Promise<ComplaintCounts> => {
   const response = await api.get<ComplaintCounts>(
     "/admin/complaints/counts",
+  );
+
+  return response.data;
+};
+
+export const getComplaintTypes = async (): Promise<ComplaintType[]> => {
+  const response = await api.get<ComplaintType[]>(
+    "/admin/complaint-types",
   );
 
   return response.data;
