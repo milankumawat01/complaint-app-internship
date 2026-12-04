@@ -23,6 +23,18 @@ async def track_complaint(number: int, db: AsyncSession = Depends(get_db)):
 async def resident_submit_complaint(data: schemas.ComplaintCreate, db: AsyncSession = Depends(get_db), current_user: dict = Depends(require_role("resident"))):
     return await service.resident_submit_complaint(db, data, int(current_user["id"]))
 
+@router.get("/resident/complaints", response_model=List[schemas.ComplaintResponse])
+async def get_my_complaints(page: int = Query(1, ge=1), page_size: int = Query(10, ge=1), db: AsyncSession = Depends(get_db), current_user: dict = Depends(require_role("resident"))):
+    return await service.get_my_complaints(db, int(current_user["id"]), page, page_size)
+
+@router.get("/resident/complaints/{complaint_id}", response_model=schemas.ComplaintDetailsResponse)
+async def get_my_complaint_details(complaint_id: int, db: AsyncSession = Depends(get_db), current_user: dict = Depends(require_role("resident"))):
+    return await service.get_my_complaint_details(db, complaint_id)
+
+@router.post("/resident/complaints/{complaint_id}/rating", response_model=schemas.ComplaintResponse)
+async def rate_complaint(complaint_id: int, rating: int, db: AsyncSession = Depends(get_db), current_user: dict = Depends(require_role("resident"))):
+    return await service.rate_complaint(db, complaint_id, rating)
+
 @router.get("/admin/complaint-types", response_model=List[schemas.ComplaintTypeResponse])
 async def admin_list_complaint_types(db: AsyncSession = Depends(get_db), current_user: dict = Depends(require_role("admin"))):
     return await service.get_all_complaint_types(db)
@@ -40,14 +52,7 @@ async def complaint_counts(db: AsyncSession = Depends(get_db), current_user: dic
     return await service.get_complaint_counts(db)
 
 @router.get("/admin/complaints")
-async def list_complaints(
-    status: str = Query(None),
-    page: int = Query(1, ge=1),
-    page_size: int = Query(10, ge=1, le=100),
-    search: str = Query(None),
-    db: AsyncSession = Depends(get_db), 
-    current_user: dict = Depends(require_role("admin"))
-):
+async def list_complaints(status: str = Query(None), page: int = Query(1, ge=1), page_size: int = Query(10, ge=1, le=100), search: str = Query(None), db: AsyncSession = Depends(get_db), current_user: dict = Depends(require_role("admin"))):
     return await service.list_complaints(db, status, page, page_size, search)
 
 @router.get("/admin/complaints/{complaint_id}", response_model=schemas.ComplaintDetailsResponse)
