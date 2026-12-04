@@ -1,5 +1,6 @@
 
 import { http, HttpResponse } from "msw";
+import { getMockStaffById } from "./staff";
 
 const BASE = `${import.meta.env.VITE_API_URL}/api/v1`;
 
@@ -97,6 +98,19 @@ const addHistory = (complaint: Complaint, note?: string) => {
     created_at: new Date().toISOString(),
     ...(note ? { note } : {}),
   });
+};
+
+// Match complaint category with staff profession.
+// Complaint type IDs and profession IDs are different.
+const normalizeProfessionName = (name: string) => {
+  const normalized = name.trim().toLowerCase();
+
+  const aliases: Record<string, string> = {
+    plumbing: "plumber",
+    electrical: "electrician",
+  };
+
+  return aliases[normalized] ?? normalized;
 };
 
 const createComplaint = (body: Record<string, unknown>): Complaint => {
@@ -264,7 +278,11 @@ export const complaintsHandlers = [
 
     complaints.forEach((item) => {
       counts[item.status]++;
-      if (item.created_at.slice(0, 10) === new Date().toISOString().slice(0, 10)) {
+
+      if (
+        item.created_at.slice(0, 10) ===
+        new Date().toISOString().slice(0, 10)
+      ) {
         counts.today++;
       }
     });
@@ -306,9 +324,11 @@ export const complaintsHandlers = [
     }
 
     if (body.block !== undefined) complaint.block = String(body.block);
+
     if (body.description !== undefined) {
       complaint.description = String(body.description);
     }
+
     if (body.preferred_time !== undefined) {
       complaint.preferred_time = String(body.preferred_time);
     }
@@ -316,34 +336,88 @@ export const complaintsHandlers = [
     return HttpResponse.json(complaint);
   }),
 
-  // Admin assign complaint
-  http.post(`${BASE}/admin/complaints/:id/assign`, async ({ params, request }) => {
-    const body = (await request.json()) as { staff_id: number };
-    const complaint = complaints.find(
-      (item) => item.id === Number(params.id),
-    );
+  // Admin assign / re-assign complaint
+  http.post(
+    `${BASE}/admin/complaints/:id/assign`,
+    async ({ params, request }) => {
+      const body = (await request.json()) as { staff_id: number };
 
-    if (!complaint) return notFound();
-
-    if (
-      complaint.status === "IN_PROGRESS" ||
-      complaint.status === "COMPLETED"
-    ) {
-      return HttpResponse.json(
-        { detail: "Complaint cannot be assigned now" },
-        { status: 409 },
+      const complaint = complaints.find(
+        (item) => item.id === Number(params.id),
       );
-    }
 
-    complaint.staff = {
-      id: body.staff_id,
-      name: "Suresh Kumar",
-    };
-    complaint.status = "ASSIGNED";
-    addHistory(complaint, "Complaint assigned");
+      if (!complaint) return notFound();
 
-    return HttpResponse.json(complaint);
-  }),
+      if (
+        complaint.status === "IN_PROGRESS" ||
+        complaint.status === "COMPLETED"
+      ) {
+        return HttpResponse.json(
+          { detail: "Complaint cannot be assigned now" },
+          { status: 409 },
+        );
+      }
+
+      if (!Number.isInteger(body.staff_id)) {
+        return HttpResponse.json(
+          { detail: "Valid staff_id is required" },
+          { status: 422 },
+        );
+      }
+
+      const selectedStaff = getMockStaffById(body.staff_id);
+
+      if (!selectedStaff) {
+        return HttpResponse.json(
+          { detail: "Staff not found" },
+          { status: 404 },
+        );
+      }
+
+      if (selectedStaff.status !== "ACTIVE") {
+        return HttpResponse.json(
+          { detail: "Only active staff can be assigned" },
+          { status: 409 },
+        );
+      }
+
+      const complaintProfession = normalizeProfessionName(
+        complaint.type.name,
+      );
+
+      const staffProfession = normalizeProfessionName(
+        selectedStaff.profession.name,
+      );
+
+      if (complaintProfession !== staffProfession) {
+        return HttpResponse.json(
+          {
+            detail: "Selected staff profession does not match complaint type",
+          },
+          { status: 422 },
+        );
+      }
+
+      const wasAssigned = complaint.staff !== null;
+
+      complaint.staff = {
+        id: selectedStaff.id,
+        name: selectedStaff.name,
+        contact: selectedStaff.contact,
+      };
+
+      complaint.status = "ASSIGNED";
+
+      addHistory(
+        complaint,
+        wasAssigned
+          ? `Complaint re-assigned to ${selectedStaff.name}`
+          : `Complaint assigned to ${selectedStaff.name}`,
+      );
+
+      return HttpResponse.json(complaint);
+    },
+  ),
 
   // Admin close complaint
   http.post(`${BASE}/admin/complaints/:id/close`, async ({ params, request }) => {
@@ -351,6 +425,7 @@ export const complaintsHandlers = [
       status: "COMPLETED" | "CANCELLED";
       reason: string;
     };
+
     const complaint = complaints.find(
       (item) => item.id === Number(params.id),
     );
@@ -358,9 +433,11 @@ export const complaintsHandlers = [
     if (!complaint) return notFound();
 
     complaint.status = body.status;
+
     if (body.status === "COMPLETED") {
       complaint.completed_at = new Date().toISOString();
     }
+
     addHistory(complaint, body.reason);
 
     return HttpResponse.json(complaint);
@@ -405,6 +482,7 @@ export const complaintsHandlers = [
   // Staff complete complaint
   http.post(`${BASE}/staff/complaints/:id/complete`, async ({ params, request }) => {
     const body = (await request.json()) as { otp: string };
+
     const complaint = complaints.find(
       (item) => item.id === Number(params.id),
     );

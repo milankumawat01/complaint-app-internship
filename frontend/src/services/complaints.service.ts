@@ -154,3 +154,13 @@ export const getComplaintById = async (
     })),
   };
 };
+
+// Assign or re-assign staff to a complaint
+export const assignComplaint = async (
+  complaintId: number,
+  staffId: number,
+): Promise<void> => {
+  await api.post(`/admin/complaints/${complaintId}/assign`, {
+    staff_id: staffId,
+  });
+};

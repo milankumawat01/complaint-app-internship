@@ -9,7 +9,7 @@ type Profession = {
   is_active: boolean;
 };
 
-type Staff = {
+export type Staff = {
   id: number;
   name: string;
   age: number;
@@ -39,7 +39,31 @@ const staff: Staff[] = [
     status: "ACTIVE",
     created_at: "2026-11-28T08:00:00Z",
   },
+  {
+    id: 6,
+    name: "Ramesh Sharma",
+    age: 29,
+    contact: "9876543211",
+    email: "ramesh@example.com",
+    profession: { id: 3, name: "Electrician" },
+    status: "ACTIVE",
+    created_at: "2026-11-29T08:00:00Z",
+  },
+  {
+    id: 7,
+    name: "Amit Verma",
+    age: 30,
+    contact: "9876543212",
+    email: "amit@example.com",
+    profession: { id: 2, name: "Plumber" },
+    status: "ACTIVE",
+    created_at: "2026-11-30T08:00:00Z",
+  },
 ];
+
+export const getMockStaffById = (id: number): Staff | undefined => {
+  return staff.find((item) => item.id === id);
+};
 
 const getPageResponse = <T,>(data: T[], request: Request) => {
   const url = new URL(request.url);
@@ -243,7 +267,6 @@ export const staffHandlers = [
       );
     }
 
-    // Validate profession before updating staff
     let updatedProfession: Profession | undefined;
 
     if (body.profession_id !== undefined) {

@@ -1,10 +1,11 @@
 
 import { useEffect, useState } from "react";
-import { RefreshCw, FilterX } from "lucide-react";
+import { RefreshCw, FilterX, UserRound } from "lucide-react";
 
 import DataTable from "@/components/DataTable";
 import ErrorState from "@/components/ErrorState";
 import ComplaintDetailDrawer from "@/components/ComplaintDetailDrawer";
+import AssignComplaintModal from "@/components/AssignComplaintModal";
 
 import {
   getComplaints,
@@ -133,6 +134,10 @@ export default function AdminComplaints() {
   const [selectedComplaintId, setSelectedComplaintId] =
     useState<number | null>(null);
 
+  // F27: Selected complaint for assign/re-assign modal
+  const [complaintToAssign, setComplaintToAssign] =
+    useState<Complaint | null>(null);
+
   // Load complaint types and staff options
   useEffect(() => {
     let active = true;
@@ -229,6 +234,12 @@ export default function AdminComplaints() {
     setFrom("");
     setTo("");
     setPage(1);
+  };
+
+  // F27: Refresh list after successful assignment
+  const handleAssigned = () => {
+    setComplaintToAssign(null);
+    setRefreshKey((current) => current + 1);
   };
 
   const columns: DataTableColumn<Complaint>[] = [
@@ -481,6 +492,30 @@ export default function AdminComplaints() {
             onRowClick={(complaint) =>
               setSelectedComplaintId(complaint.id)
             }
+            renderActions={(complaint) => {
+              const cannotAssign =
+                complaint.status === "IN_PROGRESS" ||
+                complaint.status === "COMPLETED";
+
+              return (
+                <button
+                  type="button"
+                  disabled={cannotAssign}
+                  onClick={() => setComplaintToAssign(complaint)}
+                  className="inline-flex items-center gap-2 whitespace-nowrap rounded-md border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  title={
+                    cannotAssign
+                      ? "Cannot assign this complaint"
+                      : complaint.staff
+                        ? "Re-assign complaint"
+                        : "Assign complaint"
+                  }
+                >
+                  <UserRound size={14} />
+                  {complaint.staff ? "Re-assign" : "Assign"}
+                </button>
+              );
+            }}
             filters={filters}
             loading={loading}
             getRowId={(complaint) => complaint.id}
@@ -494,6 +529,15 @@ export default function AdminComplaints() {
         <ComplaintDetailDrawer
           complaintId={selectedComplaintId}
           onClose={() => setSelectedComplaintId(null)}
+        />
+      )}
+
+      {/* F27: Assign / Re-assign Modal */}
+      {complaintToAssign !== null && (
+        <AssignComplaintModal
+          complaint={complaintToAssign}
+          onClose={() => setComplaintToAssign(null)}
+          onAssigned={handleAssigned}
         />
       )}
     </div>
