@@ -19,8 +19,10 @@ import AdminStaffForm from "@/pages/AdminStaffForm";
 import AdminStaffDetail from "@/pages/AdminStaffDetail";
 import AdminAuditLog from "@/pages/AdminAuditLog";
 import AdminLocations from "@/pages/AdminLocations";
+import AdminTimeSlots from "@/pages/AdminTimeSlots";
 import AdminLocationDetail from "@/pages/AdminLocationDetail";
 import AdminResetPassword from "@/pages/AdminResetPassword";
+import AdminComplaints from "@/pages/AdminComplaints";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminLayout from "@/components/layouts/AdminLayout";
@@ -352,6 +354,18 @@ function App() {
         }
       />
 
+      {/* Time Slots */}
+      <Route
+        path="/admin/time-slots"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminTimeSlots />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
       {/* Location Detail */}
       <Route
         path="/admin/locations/:id"
@@ -375,6 +389,17 @@ function App() {
           </ProtectedRoute>
         }
       />
+           {/* Complaints */}
+<Route
+  path="/admin/complaints"
+  element={
+    <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+      <AdminLayout>
+        <AdminComplaints />
+      </AdminLayout>
+    </ProtectedRoute>
+  }
+/>
 
       {/* Super Admin */}
       <Route

@@ -15,6 +15,7 @@ import {
   BriefcaseBusiness,
   Activity,
   KeyRound,
+  Clock,
 } from "lucide-react";
 
 type AdminLayoutProps = {
@@ -54,6 +55,11 @@ function AdminLayout({ children }: AdminLayoutProps) {
       name: "Professions",
       path: "/admin/professions",
       icon: BriefcaseBusiness,
+    },
+    {
+      name: "Time Slots",
+      path: "/admin/time-slots",
+      icon: Clock,
     },
     { name: "Audit Log", path: "/admin/audit-log", icon: Activity },
     { name: "Settings", path: "/admin/settings", icon: Settings },

@@ -62,6 +62,53 @@ const timeSlots: TimeSlot[] = [
   },
 ];
 
+// Time Slot Validation Helpers
+
+const isValidTime = (time: string) => {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+};
+
+const getTimeSegments = (start: string, end: string) => {
+  const toMinutes = (time: string) => {
+    const [hours, minutes] = time.split(":").map(Number);
+    return hours * 60 + minutes;
+  };
+
+  const startMinutes = toMinutes(start);
+  const endMinutes = toMinutes(end);
+
+  if (startMinutes < endMinutes) {
+    return [[startMinutes, endMinutes]];
+  }
+
+  return [
+    [startMinutes, 1440],
+    [0, endMinutes],
+  ];
+};
+
+const hasTimeSlotOverlap = (
+  start: string,
+  end: string,
+  existingSlots: TimeSlot[],
+) => {
+  const newSegments = getTimeSegments(start, end);
+
+  return existingSlots.some((slot) => {
+    const existingSegments = getTimeSegments(
+      slot.start_time,
+      slot.end_time,
+    );
+
+    return newSegments.some(([newStart, newEnd]) =>
+      existingSegments.some(
+        ([oldStart, oldEnd]) =>
+          newStart < oldEnd && newEnd > oldStart,
+      ),
+    );
+  });
+};
+
 const paginated = <T,>(items: T[], request: Request) => {
   const url = new URL(request.url);
   const page = Math.max(1, Number(url.searchParams.get("page") ?? 1));
@@ -106,16 +153,7 @@ export const locationsHandlers = [
       id: Math.max(0, ...locations.map((x) => x.id)) + 1,
       ...body,
       is_active: true,
-      sub_locations: [
-  {
-    id: 1,
-    location_id: 1,
-    name: "Floor 1",
-    floor: "1",
-    area_type: "common",
-    is_active: true,
-  },
-],
+      sub_locations: [],
     };
 
     locations.push(item);
@@ -289,13 +327,28 @@ export const locationsHandlers = [
       "id" | "is_active"
     >;
 
-    const overlaps = timeSlots.some(
-      (slot) =>
-        body.start_time < slot.end_time &&
-        body.end_time > slot.start_time,
-    );
+    if (!body.label?.trim()) {
+      return HttpResponse.json(
+        { detail: "Time slot label is required" },
+        { status: 400 },
+      );
+    }
 
-    if (overlaps) {
+    if (!isValidTime(body.start_time) || !isValidTime(body.end_time)) {
+      return HttpResponse.json(
+        { detail: "Please enter valid start and end times" },
+        { status: 400 },
+      );
+    }
+
+    if (body.start_time === body.end_time) {
+      return HttpResponse.json(
+        { detail: "Start time and end time cannot be the same" },
+        { status: 400 },
+      );
+    }
+
+    if (hasTimeSlotOverlap(body.start_time, body.end_time, timeSlots)) {
       return HttpResponse.json(
         { detail: "Time slot overlaps with an existing slot" },
         { status: 409 },
@@ -324,6 +377,41 @@ export const locationsHandlers = [
     }
 
     const body = (await request.json()) as Partial<TimeSlot>;
+
+    const updatedStart = body.start_time ?? item.start_time;
+    const updatedEnd = body.end_time ?? item.end_time;
+    const updatedLabel = body.label ?? item.label;
+
+    if (!updatedLabel.trim()) {
+      return HttpResponse.json(
+        { detail: "Time slot label is required" },
+        { status: 400 },
+      );
+    }
+
+    if (!isValidTime(updatedStart) || !isValidTime(updatedEnd)) {
+      return HttpResponse.json(
+        { detail: "Please enter valid start and end times" },
+        { status: 400 },
+      );
+    }
+
+    if (updatedStart === updatedEnd) {
+      return HttpResponse.json(
+        { detail: "Start time and end time cannot be the same" },
+        { status: 400 },
+      );
+    }
+
+    const otherSlots = timeSlots.filter((slot) => slot.id !== item.id);
+
+    if (hasTimeSlotOverlap(updatedStart, updatedEnd, otherSlots)) {
+      return HttpResponse.json(
+        { detail: "Time slot overlaps with an existing slot" },
+        { status: 409 },
+      );
+    }
+
     Object.assign(item, body);
 
     return HttpResponse.json(item);

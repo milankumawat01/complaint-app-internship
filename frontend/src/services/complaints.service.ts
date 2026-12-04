@@ -1,0 +1,99 @@
+
+import api from "@/lib/api";
+import type { Complaint, ComplaintStatus } from "@/types/complaint.types";
+
+type ApiComplaint = {
+  id: number;
+  number: string;
+  name: string;
+  contact: string;
+  email?: string;
+  block: string;
+  type: {
+    id: number;
+    name: string;
+  };
+  preferred_time?: string;
+  description: string;
+  status: ComplaintStatus;
+  staff: {
+    id: number;
+    name: string;
+    contact?: string;
+  } | null;
+  started_at: string | null;
+  completed_at: string | null;
+  rating: {
+    stars: number;
+    comment?: string;
+    created_at: string;
+  } | null;
+  created_at: string;
+};
+
+type ComplaintListResponse = {
+  items: ApiComplaint[];
+  total: number;
+  page: number;
+  page_size: number;
+};
+
+export type ComplaintFilters = {
+  search?: string;
+  status?: string;
+  page?: number;
+  page_size?: number;
+};
+
+export type ComplaintCounts = {
+  PENDING: number;
+  ASSIGNED: number;
+  IN_PROGRESS: number;
+  COMPLETED: number;
+  CANCELLED: number;
+  today: number;
+};
+
+const mapComplaint = (item: ApiComplaint): Complaint => ({
+  id: item.id,
+  number: item.number,
+  resident_name: item.name,
+  resident_contact: item.contact,
+  resident_email: item.email ?? "",
+  block: item.block,
+  type: item.type,
+  preferred_time: item.preferred_time ?? "",
+  description: item.description,
+  status: item.status,
+  staff: item.staff
+    ? {
+        id: item.staff.id,
+        name: item.staff.name,
+        contact: item.staff.contact ?? "",
+      }
+    : null,
+  started_at: item.started_at,
+  completed_at: item.completed_at,
+  rating: item.rating?.stars ?? null,
+  created_at: item.created_at,
+});
+
+export const getComplaints = async (filters: ComplaintFilters = {}) => {
+  const response = await api.get<ComplaintListResponse>(
+    "/admin/complaints",
+    { params: filters },
+  );
+
+  return {
+    ...response.data,
+    items: response.data.items.map(mapComplaint),
+  };
+};
+
+export const getComplaintCounts = async (): Promise<ComplaintCounts> => {
+  const response = await api.get<ComplaintCounts>(
+    "/admin/complaints/counts",
+  );
+
+  return response.data;
+};
