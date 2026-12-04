@@ -1,3 +1,7 @@
+
+    
+    
+
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from fastapi import HTTPException
@@ -31,15 +35,7 @@ async def create_complaint(db: AsyncSession, data: ComplaintCreate):
     result = await db.execute(select(func.max(Complaint.number)))
     max_num = result.scalar() or 1000
     new_num = max_num + 1
-
-    new_complaint = Complaint(
-        number=new_num,
-        name=data.name,
-        contact=data.contact,
-        block=data.block,
-        type_id=data.type_id,
-        description=data.description
-    )
+    new_complaint = Complaint(number=new_num, name=data.name, contact=data.contact, block=data.block, type_id=data.type_id, description=data.description)
     db.add(new_complaint)
     await db.commit()
     await db.refresh(new_complaint)
@@ -49,10 +45,7 @@ async def list_complaints(db: AsyncSession, status: str = None, page: int = 1, p
     query = select(Complaint)
     if status:
         query = query.where(Complaint.status == status)
-    
-    return await paginate(
-        db=db, model=Complaint, page=page, page_size=page_size, search=search, search_fields=["name", "contact"]
-    )
+    return await paginate(db=db, model=Complaint, page=page, page_size=page_size, search=search, search_fields=["name", "contact"])
 
 async def get_complaint_counts(db: AsyncSession):
     total = await db.execute(select(func.count(Complaint.id)))
@@ -62,34 +55,21 @@ async def get_complaint_counts(db: AsyncSession):
 async def get_complaint_details(db: AsyncSession, complaint_id: int):
     result = await db.execute(select(Complaint).where(Complaint.id == complaint_id))
     complaint = result.scalar_one_or_none()
-    
     if not complaint:
         raise HTTPException(status_code=404, detail="Complaint not found")
-
     staff_name = None
     if complaint.staff_id:
         staff_result = await db.execute(select(Staff).where(Staff.id == complaint.staff_id))
         staff = staff_result.scalar_one_or_none()
         if staff:
             staff_name = staff.name
-
-    return {
-        "id": complaint.id,
-        "number": complaint.number,
-        "name": complaint.name,
-        "status": complaint.status,
-        "description": complaint.description,
-        "staff_id": complaint.staff_id,
-        "rating": complaint.rating,
-        "staff_name": staff_name
-    }
+    return {"id": complaint.id, "number": complaint.number, "name": complaint.name, "status": complaint.status, "description": complaint.description, "staff_id": complaint.staff_id, "rating": complaint.rating, "staff_name": staff_name}
 
 async def update_complaint(db: AsyncSession, complaint_id: int, data: ComplaintUpdate):
     result = await db.execute(select(Complaint).where(Complaint.id == complaint_id))
     complaint = result.scalar_one_or_none()
     if not complaint:
         raise HTTPException(status_code=404, detail="Complaint not found")
-    
     update_data = data.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(complaint, key, value)
@@ -102,11 +82,9 @@ async def assign_complaint(db: AsyncSession, complaint_id: int, data: ComplaintA
     complaint = result.scalar_one_or_none()
     if not complaint:
         raise HTTPException(status_code=404, detail="Complaint not found")
-    
     staff_result = await db.execute(select(Staff).where(Staff.id == data.staff_id))
     if not staff_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Staff not found")
-
     complaint.staff_id = data.staff_id
     complaint.status = "ASSIGNED"
     await db.commit()
@@ -118,7 +96,6 @@ async def force_close_complaint(db: AsyncSession, complaint_id: int):
     complaint = result.scalar_one_or_none()
     if not complaint:
         raise HTTPException(status_code=404, detail="Complaint not found")
-    
     complaint.status = "COMPLETED"
     await db.commit()
     await db.refresh(complaint)
@@ -160,3 +137,19 @@ async def start_complaint(db: AsyncSession, complaint_id: int, staff_id: int):
 
 async def resident_submit_complaint(db: AsyncSession, data: ComplaintCreate, resident_id: int):
     return await create_complaint(db, data)
+
+async def get_my_complaints(db: AsyncSession, resident_id: int, page: int = 1, page_size: int = 10):
+    return await paginate(db=db, model=Complaint, page=page, page_size=page_size)
+
+async def get_my_complaint_details(db: AsyncSession, complaint_id: int):
+    return await get_complaint_details(db, complaint_id)
+
+async def rate_complaint(db: AsyncSession, complaint_id: int, rating: int):
+    result = await db.execute(select(Complaint).where(Complaint.id == complaint_id))
+    complaint = result.scalar_one_or_none()
+    if not complaint:
+        raise HTTPException(status_code=404, detail="Complaint not found")
+    complaint.rating = rating
+    await db.commit()
+    await db.refresh(complaint)
+    return complaint
