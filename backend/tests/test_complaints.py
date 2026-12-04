@@ -96,3 +96,40 @@ async def test_complaint_counts_bad_input(client):
 async def test_complaint_counts_no_token(client):
     response = await client.get("/api/v1/admin/complaints/counts")
     assert response.status_code == 401
+@pytest.mark.asyncio
+async def test_complaints_end_to_end_flow(client):
+    async with AsyncSessionLocal() as db:
+        c_type = ComplaintType(name="E2E Type")
+        db.add(c_type)
+        
+        staff = Staff(name="E2E Staff", age=30, contact="9998887770", email="e2e@staff.com", profession_id=1)
+        db.add(staff)
+        await db.commit()
+        await db.refresh(c_type)
+        await db.refresh(staff)
+        type_id = c_type.id
+        staff_id = staff.id
+
+    res_token = create_access_token({"sub": "99", "role": "resident"})
+    res_headers = {"Authorization": f"Bearer {res_token}"}
+
+    res_response = await client.post("/api/v1/resident/complaints", json={
+        "name": "E2E User", "contact": "1231231234", "block": "B", "type_id": type_id, "description": "Broken E2E"
+    }, headers=res_headers)
+    assert res_response.status_code == 200
+    complaint_id = res_response.json()["id"]
+
+    admin_token = create_access_token({"sub": "1", "role": "admin"})
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+
+    assign_response = await client.post(f"/api/v1/admin/complaints/{complaint_id}/assign", json={
+        "staff_id": staff_id
+    }, headers=admin_headers)
+    assert assign_response.status_code == 200
+
+    staff_token = create_access_token({"sub": str(staff_id), "role": "staff"})
+    staff_headers = {"Authorization": f"Bearer {staff_token}"}
+
+    start_response = await client.post(f"/api/v1/staff/complaints/{complaint_id}/start", headers=staff_headers)
+    assert start_response.status_code == 200
+    assert start_response.json()["status"] == "IN_PROGRESS"
