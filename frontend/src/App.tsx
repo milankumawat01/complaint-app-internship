@@ -243,18 +243,18 @@ function App() {
           </ProtectedRoute>
         }
       />
-       
-       {/* Reset Admin Password */}
-<Route
-  path="/admin/reset-password"
-  element={
-    <ProtectedRoute allowedRoles={["super_admin"]}>
-      <AdminLayout>
-        <AdminResetPassword />
-      </AdminLayout>
-    </ProtectedRoute>
-  }
-/>
+
+      {/* Reset Admin Password */}
+      <Route
+        path="/admin/reset-password"
+        element={
+          <ProtectedRoute allowedRoles={["super_admin"]}>
+            <AdminLayout>
+              <AdminResetPassword />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
 
       {/* Admin Settings */}
       <Route
