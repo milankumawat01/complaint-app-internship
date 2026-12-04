@@ -4,6 +4,7 @@ import { RefreshCw, FilterX } from "lucide-react";
 
 import DataTable from "@/components/DataTable";
 import ErrorState from "@/components/ErrorState";
+import ComplaintDetailDrawer from "@/components/ComplaintDetailDrawer";
 
 import {
   getComplaints,
@@ -127,6 +128,10 @@ export default function AdminComplaints() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+
+  // F26: Selected complaint for detail drawer
+  const [selectedComplaintId, setSelectedComplaintId] =
+    useState<number | null>(null);
 
   // Load complaint types and staff options
   useEffect(() => {
@@ -453,7 +458,7 @@ export default function AdminComplaints() {
         </div>
       </div>
 
-      {/* Error State */}
+      {/* Error State and Complaints Table */}
       {error ? (
         <ErrorState
           message={error}
@@ -473,12 +478,23 @@ export default function AdminComplaints() {
               setPage(1);
             }}
             onPageChange={setPage}
+            onRowClick={(complaint) =>
+              setSelectedComplaintId(complaint.id)
+            }
             filters={filters}
             loading={loading}
             getRowId={(complaint) => complaint.id}
             emptyMessage="No complaints found"
           />
         </div>
+      )}
+
+      {/* F26: Complaint Detail Drawer */}
+      {selectedComplaintId !== null && (
+        <ComplaintDetailDrawer
+          complaintId={selectedComplaintId}
+          onClose={() => setSelectedComplaintId(null)}
+        />
       )}
     </div>
   );

@@ -24,6 +24,7 @@ type DataTableProps<T> = {
     key: keyof T,
     direction: SortDirection,
   ) => void;
+  onRowClick?: (row: T) => void;
   filters?: ReactNode;
   renderActions?: (row: T) => ReactNode;
   getRowId?: (row: T) => Key;
@@ -41,6 +42,7 @@ function DataTable<T>({
   onSearchChange,
   onPageChange,
   onSortChange,
+  onRowClick,
   filters,
   renderActions,
   getRowId,
@@ -143,7 +145,12 @@ function DataTable<T>({
               data.map((row, index) => (
                 <tr
                   key={getRowId ? getRowId(row) : index}
-                  className="border-b last:border-0 hover:bg-gray-50"
+                  onClick={
+                    onRowClick ? () => onRowClick(row) : undefined
+                  }
+                  className={`border-b last:border-0 hover:bg-gray-50 ${
+                    onRowClick ? "cursor-pointer" : ""
+                  }`}
                 >
                   {columns.map((column) => (
                     <td
@@ -157,7 +164,10 @@ function DataTable<T>({
                   ))}
 
                   {renderActions && (
-                    <td className="px-4 py-3">
+                    <td
+                      className="px-4 py-3"
+                      onClick={(event) => event.stopPropagation()}
+                    >
                       {renderActions(row)}
                     </td>
                   )}

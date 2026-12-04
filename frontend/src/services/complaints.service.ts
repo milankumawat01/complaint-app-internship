@@ -1,9 +1,11 @@
 
 import api from "@/lib/api";
+
 import type {
   Complaint,
   ComplaintStatus,
   ComplaintType,
+  ComplaintDetail,
 } from "@/types/complaint.types";
 
 type ApiComplaint = {
@@ -33,6 +35,16 @@ type ApiComplaint = {
     created_at: string;
   } | null;
   created_at: string;
+};
+
+type ApiComplaintHistory = {
+  status: ComplaintStatus;
+  created_at: string;
+  note?: string;
+};
+
+type ApiComplaintDetail = ApiComplaint & {
+  history?: ApiComplaintHistory[];
 };
 
 type ComplaintListResponse = {
@@ -114,4 +126,31 @@ export const getComplaintTypes = async (): Promise<ComplaintType[]> => {
   );
 
   return response.data;
+};
+
+// Get complete complaint details
+export const getComplaintById = async (
+  id: number,
+): Promise<ComplaintDetail> => {
+  const response = await api.get<ApiComplaintDetail>(
+    `/admin/complaints/${id}`,
+  );
+
+  const item = response.data;
+
+  return {
+    ...mapComplaint(item),
+
+    history: (item.history ?? []).map((entry) => ({
+      from_status: entry.status,
+      to_status: entry.status,
+      actor: {
+        id: 0,
+        name: "System",
+        role: "system",
+      },
+      note: entry.note ?? "",
+      created_at: entry.created_at,
+    })),
+  };
 };
