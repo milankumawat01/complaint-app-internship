@@ -242,6 +242,11 @@ export default function AdminComplaints() {
     setRefreshKey((current) => current + 1);
   };
 
+  // F28: Refresh list after successful complaint update
+  const handleComplaintUpdated = () => {
+    setRefreshKey((current) => current + 1);
+  };
+
   const columns: DataTableColumn<Complaint>[] = [
     {
       key: "number",
@@ -524,11 +529,12 @@ export default function AdminComplaints() {
         </div>
       )}
 
-      {/* F26: Complaint Detail Drawer */}
+      {/* F26 + F28: Complaint Detail Drawer */}
       {selectedComplaintId !== null && (
         <ComplaintDetailDrawer
           complaintId={selectedComplaintId}
           onClose={() => setSelectedComplaintId(null)}
+          onUpdated={handleComplaintUpdated}
         />
       )}
 

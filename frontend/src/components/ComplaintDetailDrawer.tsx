@@ -12,6 +12,7 @@ import {
   History,
   ClipboardList,
   CheckCircle2,
+  Pencil,
 } from "lucide-react";
 
 import { getComplaintById } from "@/services/complaints.service";
@@ -20,9 +21,12 @@ import type {
   ComplaintStatus,
 } from "@/types/complaint.types";
 
+import EditComplaintForm from "./EditComplaintForm";
+
 type ComplaintDetailDrawerProps = {
   complaintId: number;
   onClose: () => void;
+  onUpdated: () => void;
 };
 
 const statusStyles: Record<ComplaintStatus, string> = {
@@ -62,17 +66,33 @@ const formatDate = (date: string | null | undefined) => {
 function ComplaintDetailDrawer({
   complaintId,
   onClose,
+  onUpdated,
 }: ComplaintDetailDrawerProps) {
   const [complaint, setComplaint] =
     useState<ComplaintDetail | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [isEditing, setIsEditing] = useState(false);
+
+  const loadComplaint = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const data = await getComplaintById(complaintId);
+      setComplaint(data);
+    } catch {
+      setError("Unable to load complaint details. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     let isMounted = true;
 
-    const loadComplaint = async () => {
+    const fetchComplaint = async () => {
       try {
         setLoading(true);
         setError("");
@@ -93,7 +113,7 @@ function ComplaintDetailDrawer({
       }
     };
 
-    loadComplaint();
+    fetchComplaint();
 
     return () => {
       isMounted = false;
@@ -113,6 +133,12 @@ function ComplaintDetailDrawer({
       window.removeEventListener("keydown", handleEscape);
     };
   }, [onClose]);
+
+  const handleEditSuccess = async () => {
+    setIsEditing(false);
+    onUpdated();
+    await loadComplaint();
+  };
 
   return (
     <div
@@ -141,14 +167,27 @@ function ComplaintDetailDrawer({
             </h2>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close complaint details"
-            className="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
-          >
-            <X size={22} />
-          </button>
+          <div className="flex items-center gap-2">
+            {complaint && (
+              <button
+                type="button"
+                onClick={() => setIsEditing(true)}
+                className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
+              >
+                <Pencil size={16} />
+                Edit Complaint
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close complaint details"
+              className="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
+            >
+              <X size={22} />
+            </button>
+          </div>
         </div>
 
         {/* Content */}
@@ -168,10 +207,10 @@ function ComplaintDetailDrawer({
 
               <button
                 type="button"
-                onClick={onClose}
-                className="mt-4 rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700"
+                onClick={loadComplaint}
+                className="mt-4 rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
               >
-                Close
+                Retry
               </button>
             </div>
           ) : complaint ? (
@@ -449,6 +488,15 @@ function ComplaintDetailDrawer({
           </button>
         </div>
       </aside>
+
+      {/* Edit Complaint Form */}
+      {isEditing && complaint && (
+        <EditComplaintForm
+          complaint={complaint}
+          onClose={() => setIsEditing(false)}
+          onSuccess={handleEditSuccess}
+        />
+      )}
     </div>
   );
 }

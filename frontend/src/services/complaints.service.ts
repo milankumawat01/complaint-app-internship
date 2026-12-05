@@ -164,3 +164,18 @@ export const assignComplaint = async (
     staff_id: staffId,
   });
 };
+
+export type UpdateComplaintPayload = {
+  type_id: number;
+  block: string;
+  preferred_time: string;
+  description: string;
+};
+
+// Edit existing complaint
+export const updateComplaint = async (
+  complaintId: number,
+  payload: UpdateComplaintPayload,
+): Promise<void> => {
+  await api.patch(`/admin/complaints/${complaintId}`, payload);
+};
