@@ -17,6 +17,7 @@ import {
   KeyRound,
   Clock,
   MapPin,
+  Tags,
 } from "lucide-react";
 
 type AdminLayoutProps = {
@@ -42,6 +43,7 @@ function AdminLayout({ children }: AdminLayoutProps) {
     { name: "Dashboard", path: "/admin", icon: LayoutDashboard },
     { name: "Complaints", path: "/admin/complaints", icon: ClipboardList },
     { name: "Staff", path: "/admin/staff", icon: Users },
+
     ...(userRole === "super_admin"
       ? [
           { name: "Admins", path: "/admin/admins", icon: ShieldCheck },
@@ -52,10 +54,16 @@ function AdminLayout({ children }: AdminLayoutProps) {
           },
         ]
       : []),
+
     {
       name: "Professions",
       path: "/admin/professions",
       icon: BriefcaseBusiness,
+    },
+    {
+      name: "Complaint Types",
+      path: "/admin/complaint-types",
+      icon: Tags,
     },
     {
       name: "Locations",

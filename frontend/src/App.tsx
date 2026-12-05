@@ -14,6 +14,7 @@ import MyProfile from "@/pages/MyProfile";
 import UtilsTesting from "@/pages/UtilsTesting";
 import AdminSettings from "@/pages/AdminSettings";
 import AdminProfessions from "@/pages/AdminProfessions";
+import AdminComplaintTypes from "@/pages/AdminComplaintTypes";
 import AdminStaff from "@/pages/AdminStaff";
 import AdminStaffForm from "@/pages/AdminStaffForm";
 import AdminStaffDetail from "@/pages/AdminStaffDetail";
@@ -282,6 +283,18 @@ function App() {
         }
       />
 
+      {/* Complaint Types */}
+      <Route
+        path="/admin/complaint-types"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminComplaintTypes />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
       {/* Staff List */}
       <Route
         path="/admin/staff"
@@ -389,17 +402,18 @@ function App() {
           </ProtectedRoute>
         }
       />
-           {/* Complaints */}
-<Route
-  path="/admin/complaints"
-  element={
-    <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
-      <AdminLayout>
-        <AdminComplaints />
-      </AdminLayout>
-    </ProtectedRoute>
-  }
-/>
+
+      {/* Complaints */}
+      <Route
+        path="/admin/complaints"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminComplaints />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
 
       {/* Super Admin */}
       <Route

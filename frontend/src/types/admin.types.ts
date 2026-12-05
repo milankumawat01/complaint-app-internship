@@ -35,3 +35,8 @@ export type Profession = {
   name: string;
   is_active: boolean;
 };
+
+export type ComplaintType = {
+  id: number;
+  name: string;
+};
