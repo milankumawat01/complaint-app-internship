@@ -1,8 +1,7 @@
 
 import { useState } from "react";
-import { Routes, Route } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { ArrowRight } from "lucide-react";
+import { Routes, Route, Link } from "react-router-dom";
+import { ShieldCheck } from "lucide-react";
 
 import Login from "@/pages/Login";
 import ResidentLogin from "@/pages/ResidentLogin";
@@ -27,41 +26,98 @@ import AdminComplaints from "@/pages/AdminComplaints";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminLayout from "@/components/layouts/AdminLayout";
+import PublicLayout from "@/components/layouts/PublicLayout";
 
 import Modal from "@/components/ui/modal";
 import Drawer from "@/components/ui/drawer";
 import Confirm from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
 
+// Home Page
 function Home() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4">
-      <h1 className="text-3xl font-bold">
-        Complaint Management System
-      </h1>
+    <PublicLayout>
+      <section className="bg-gradient-to-br from-blue-50 via-white to-indigo-50">
+        <div className="mx-auto grid min-h-[560px] max-w-7xl items-center gap-12 px-4 py-20 sm:px-6 md:grid-cols-2 lg:px-8">
+          <div>
+            <span className="inline-flex rounded-full bg-blue-100 px-4 py-2 text-sm font-semibold text-blue-700">
+              Complaint Management System
+            </span>
 
-      <p className="text-gray-500">
-        Frontend setup completed successfully!
-      </p>
+            <h1 className="mt-6 text-4xl font-extrabold leading-tight text-slate-900 sm:text-5xl lg:text-6xl">
+              Your Voice Matters.
+              <span className="text-blue-600">
+                {" "}
+                We Are Here to Help.
+              </span>
+            </h1>
 
-      <div className="flex gap-3">
-        <Button onClick={() => (window.location.href = "/login")}>
-          Admin Login
-          <ArrowRight />
-        </Button>
+            <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
+              Submit complaints, track their progress, and stay informed.
+              Our platform makes complaint management simple, transparent,
+              and accessible.
+            </p>
 
-        <Button
-          onClick={() => (window.location.href = "/resident-login")}
-          variant="outline"
-        >
-          Resident Login
-          <ArrowRight />
-        </Button>
-      </div>
-    </div>
+            <div className="mt-8 flex flex-col gap-4 sm:flex-row">
+              <Link
+                to="/resident-login"
+                className="rounded-lg bg-blue-600 px-7 py-3 text-center font-semibold text-white shadow-lg shadow-blue-200 transition hover:bg-blue-700"
+              >
+                Submit a Complaint
+              </Link>
+
+              <Link
+                to="/login"
+                className="rounded-lg border border-slate-300 bg-white px-7 py-3 text-center font-semibold text-slate-700 transition hover:border-blue-600 hover:text-blue-600"
+              >
+                Admin Login
+              </Link>
+            </div>
+          </div>
+
+          <div className="rounded-3xl border border-blue-100 bg-white p-8 shadow-xl shadow-blue-100/50">
+            <div className="rounded-2xl bg-blue-600 p-8 text-white">
+              <ShieldCheck size={48} />
+
+              <h2 className="mt-6 text-2xl font-bold">
+                Transparent Complaint Handling
+              </h2>
+
+              <p className="mt-3 leading-7 text-blue-100">
+                A centralized platform designed to make complaint submission
+                and management easier for everyone.
+              </p>
+            </div>
+
+            <div className="mt-6 grid grid-cols-2 gap-4">
+              <div className="rounded-xl bg-slate-50 p-4">
+                <h3 className="font-semibold text-slate-900">
+                  Easy Access
+                </h3>
+
+                <p className="mt-1 text-sm text-slate-500">
+                  Simple complaint submission
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-slate-50 p-4">
+                <h3 className="font-semibold text-slate-900">
+                  Stay Updated
+                </h3>
+
+                <p className="mt-1 text-sm text-slate-500">
+                  Follow complaint progress
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </PublicLayout>
   );
 }
 
+// Component Testing Page
 function ComponentTesting() {
   const [modalOpen, setModalOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
