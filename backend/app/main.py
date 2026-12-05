@@ -24,3 +24,5 @@ async def health():
 from app.modules.task_templates.router import router as task_templates_router
 
 app.include_router(task_templates_router)
+from app.modules.task_assignments.router import router as task_assignments_router
+app.include_router(task_assignments_router)
