@@ -71,6 +71,11 @@ function AdminLayout({ children }: AdminLayoutProps) {
       icon: ClipboardList,
     },
     {
+      name: "Task Assignments",
+      path: "/admin/task-assignments",
+      icon: ClipboardList,
+    },
+    {
       name: "Locations",
       path: "/admin/locations",
       icon: MapPin,

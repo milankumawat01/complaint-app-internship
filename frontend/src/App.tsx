@@ -24,6 +24,7 @@ import AdminLocationDetail from "@/pages/AdminLocationDetail";
 import AdminResetPassword from "@/pages/AdminResetPassword";
 import AdminComplaints from "@/pages/AdminComplaints";
 import AdminTaskTemplates from "@/pages/AdminTaskTemplates";
+import AdminTaskAssignments from "@/pages/AdminTaskAssignments";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminLayout from "@/components/layouts/AdminLayout";
@@ -359,6 +360,18 @@ function App() {
           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <AdminTaskTemplates />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Task Assignments */}
+      <Route
+        path="/admin/task-assignments"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminTaskAssignments />
             </AdminLayout>
           </ProtectedRoute>
         }
