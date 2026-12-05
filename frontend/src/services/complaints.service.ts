@@ -178,4 +178,22 @@ export const updateComplaint = async (
   payload: UpdateComplaintPayload,
 ): Promise<void> => {
   await api.patch(`/admin/complaints/${complaintId}`, payload);
+}; 
+
+export type CloseComplaintStatus = "COMPLETED" | "CANCELLED";
+
+export type CloseComplaintPayload = {
+  status: CloseComplaintStatus;
+  reason: string;
+};
+
+// Close or cancel complaint
+export const closeComplaint = async (
+  complaintId: number,
+  payload: CloseComplaintPayload,
+): Promise<void> => {
+  await api.post(
+    `/admin/complaints/${complaintId}/close`,
+    payload,
+  );
 };

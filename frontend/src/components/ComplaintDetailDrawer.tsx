@@ -13,6 +13,7 @@ import {
   ClipboardList,
   CheckCircle2,
   Pencil,
+  Ban,
 } from "lucide-react";
 
 import { getComplaintById } from "@/services/complaints.service";
@@ -22,6 +23,7 @@ import type {
 } from "@/types/complaint.types";
 
 import EditComplaintForm from "./EditComplaintForm";
+import CloseComplaintModal from "./CloseComplaintModal";
 
 type ComplaintDetailDrawerProps = {
   complaintId: number;
@@ -74,6 +76,7 @@ function ComplaintDetailDrawer({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [isEditing, setIsEditing] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
 
   const loadComplaint = async () => {
     try {
@@ -123,7 +126,13 @@ function ComplaintDetailDrawer({
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        onClose();
+        if (isClosing) {
+          setIsClosing(false);
+        } else if (isEditing) {
+          setIsEditing(false);
+        } else {
+          onClose();
+        }
       }
     };
 
@@ -132,10 +141,16 @@ function ComplaintDetailDrawer({
     return () => {
       window.removeEventListener("keydown", handleEscape);
     };
-  }, [onClose]);
+  }, [onClose, isClosing, isEditing]);
 
   const handleEditSuccess = async () => {
     setIsEditing(false);
+    onUpdated();
+    await loadComplaint();
+  };
+
+  const handleCloseSuccess = async () => {
+    setIsClosing(false);
     onUpdated();
     await loadComplaint();
   };
@@ -167,7 +182,20 @@ function ComplaintDetailDrawer({
             </h2>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {complaint &&
+              complaint.status !== "COMPLETED" &&
+              complaint.status !== "CANCELLED" && (
+                <button
+                  type="button"
+                  onClick={() => setIsClosing(true)}
+                  className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+                >
+                  <Ban size={16} />
+                  Close / Cancel
+                </button>
+              )}
+
             {complaint && (
               <button
                 type="button"
@@ -495,6 +523,15 @@ function ComplaintDetailDrawer({
           complaint={complaint}
           onClose={() => setIsEditing(false)}
           onSuccess={handleEditSuccess}
+        />
+      )}
+
+      {/* Close / Cancel Complaint Modal */}
+      {isClosing && complaint && (
+        <CloseComplaintModal
+          complaint={complaint}
+          onClose={() => setIsClosing(false)}
+          onSuccess={handleCloseSuccess}
         />
       )}
     </div>

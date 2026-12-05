@@ -419,29 +419,81 @@ export const complaintsHandlers = [
     },
   ),
 
-  // Admin close complaint
-  http.post(`${BASE}/admin/complaints/:id/close`, async ({ params, request }) => {
-    const body = (await request.json()) as {
-      status: "COMPLETED" | "CANCELLED";
-      reason: string;
-    };
+  // Admin close / cancel complaint
+  http.post(
+    `${BASE}/admin/complaints/:id/close`,
+    async ({ params, request }) => {
+      const body = (await request.json()) as {
+        status?: unknown;
+        reason?: unknown;
+      };
 
-    const complaint = complaints.find(
-      (item) => item.id === Number(params.id),
-    );
+      const complaint = complaints.find(
+        (item) => item.id === Number(params.id),
+      );
 
-    if (!complaint) return notFound();
+      if (!complaint) return notFound();
 
-    complaint.status = body.status;
+      // Validate status
+      if (
+        body.status !== "COMPLETED" &&
+        body.status !== "CANCELLED"
+      ) {
+        return HttpResponse.json(
+          { detail: "Invalid complaint status." },
+          { status: 400 },
+        );
+      }
 
-    if (body.status === "COMPLETED") {
-      complaint.completed_at = new Date().toISOString();
-    }
+      // Validate reason
+      if (
+        typeof body.reason !== "string" ||
+        !body.reason.trim()
+      ) {
+        return HttpResponse.json(
+          { detail: "Reason is required." },
+          { status: 400 },
+        );
+      }
 
-    addHistory(complaint, body.reason);
+      const reason = body.reason.trim();
 
-    return HttpResponse.json(complaint);
-  }),
+      if (reason.length < 5) {
+        return HttpResponse.json(
+          { detail: "Reason must be at least 5 characters." },
+          { status: 400 },
+        );
+      }
+
+      if (reason.length > 500) {
+        return HttpResponse.json(
+          { detail: "Reason cannot exceed 500 characters." },
+          { status: 400 },
+        );
+      }
+
+      // Prevent closing an already closed complaint
+      if (
+        complaint.status === "COMPLETED" ||
+        complaint.status === "CANCELLED"
+      ) {
+        return HttpResponse.json(
+          { detail: "Complaint is already closed." },
+          { status: 409 },
+        );
+      }
+
+      complaint.status = body.status;
+
+      if (body.status === "COMPLETED") {
+        complaint.completed_at = new Date().toISOString();
+      }
+
+      addHistory(complaint, reason);
+
+      return HttpResponse.json(complaint);
+    },
+  ),
 
   // Staff complaint list
   http.get(`${BASE}/staff/complaints`, ({ request }) => {
