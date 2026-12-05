@@ -66,6 +66,11 @@ function AdminLayout({ children }: AdminLayoutProps) {
       icon: Tags,
     },
     {
+      name: "Task Templates",
+      path: "/admin/task-templates",
+      icon: ClipboardList,
+    },
+    {
       name: "Locations",
       path: "/admin/locations",
       icon: MapPin,
