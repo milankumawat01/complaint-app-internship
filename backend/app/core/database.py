@@ -20,5 +20,5 @@ async def get_db():
         except Exception:
             await session.rollback()
             raise
-            finally:
+        finally:
             await session.close()
