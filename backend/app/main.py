@@ -21,5 +21,13 @@ app.include_router(locations_router)
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+<<<<<<< HEAD
 from app.modules.task_executions.router import router as task_executions_router
 app.include_router(task_executions_router)
+=======
+from app.modules.task_templates.router import router as task_templates_router
+
+app.include_router(task_templates_router)
+from app.modules.task_assignments.router import router as task_assignments_router
+app.include_router(task_assignments_router)
+>>>>>>> 495367596994c20c504bed53b6c8a31fa25827af

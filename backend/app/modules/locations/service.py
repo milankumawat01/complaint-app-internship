@@ -3,6 +3,7 @@ from sqlalchemy import select
 from fastapi import HTTPException
 from app.modules.locations.models import Location, SubLocation, TimeSlot
 from app.modules.locations.schemas import LocationCreate, LocationUpdate, SubLocationCreate, SubLocationUpdate, TimeSlotCreate, TimeSlotUpdate
+from app.core.pagination import paginate
 
 async def create_location(db: AsyncSession, data: LocationCreate):
     new_loc = Location(**data.model_dump())
@@ -11,9 +12,8 @@ async def create_location(db: AsyncSession, data: LocationCreate):
     await db.refresh(new_loc)
     return new_loc
 
-async def list_locations(db: AsyncSession):
-    result = await db.execute(select(Location))
-    return result.scalars().all()
+async def list_locations(db: AsyncSession, page: int = 1, page_size: int = 10, search: str = None):
+    return await paginate(db=db, model=Location, page=page, page_size=page_size, search=search, search_fields=["name"])
 
 async def get_location_details(db: AsyncSession, loc_id: int):
     result = await db.execute(select(Location).where(Location.id == loc_id))
@@ -31,11 +31,17 @@ async def update_location(db: AsyncSession, loc_id: int, data: LocationUpdate):
     await db.refresh(loc)
     return loc
 
+async def update_location_status(db: AsyncSession, loc_id: int, is_active: bool):
+    loc = await get_location_details(db, loc_id)
+    loc.is_active = is_active
+    await db.commit()
+    await db.refresh(loc)
+    return loc
+
 async def delete_location(db: AsyncSession, loc_id: int):
     result = await db.execute(select(SubLocation).where(SubLocation.location_id == loc_id))
     if result.scalars().first():
         raise HTTPException(status_code=409, detail="Location has sub-locations, cannot delete")
-    
     loc = await get_location_details(db, loc_id)
     await db.delete(loc)
     await db.commit()
@@ -43,35 +49,26 @@ async def delete_location(db: AsyncSession, loc_id: int):
 
 async def create_sub_location(db: AsyncSession, data: SubLocationCreate):
     await get_location_details(db, data.location_id)
-    
-    result = await db.execute(
-        select(SubLocation).where(
-            (SubLocation.location_id == data.location_id) & 
-            (SubLocation.name == data.name)
-        )
-    )
+    result = await db.execute(select(SubLocation).where((SubLocation.location_id == data.location_id) & (SubLocation.name == data.name)))
     if result.scalar_one_or_none():
-        raise HTTPException(status_code=400, detail="Sub-location already exists")
-
+        raise HTTPException(status_code=400, detail="Sub-location with this name already exists")
     new_sub = SubLocation(**data.model_dump())
     db.add(new_sub)
     await db.commit()
     await db.refresh(new_sub)
     return new_sub
 
-async def list_sub_locations(db: AsyncSession, location_id: int = None):
+async def list_sub_locations(db: AsyncSession, location_id: int = None, page: int = 1, page_size: int = 10):
     query = select(SubLocation)
     if location_id:
         query = query.where(SubLocation.location_id == location_id)
-    result = await db.execute(query)
-    return result.scalars().all()
+    return await paginate(db=db, model=SubLocation, page=page, page_size=page_size)
 
 async def update_sub_location(db: AsyncSession, sub_id: int, data: SubLocationUpdate):
     result = await db.execute(select(SubLocation).where(SubLocation.id == sub_id))
     sub_loc = result.scalar_one_or_none()
     if not sub_loc:
         raise HTTPException(status_code=404, detail="Sub-location not found")
-    
     update_data = data.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(sub_loc, key, value)
@@ -99,12 +96,15 @@ async def list_time_slots(db: AsyncSession):
     result = await db.execute(select(TimeSlot))
     return result.scalars().all()
 
+async def list_time_slots_for_staff(db: AsyncSession):
+    result = await db.execute(select(TimeSlot))
+    return result.scalars().all()
+
 async def update_time_slot(db: AsyncSession, slot_id: int, data: TimeSlotUpdate):
     result = await db.execute(select(TimeSlot).where(TimeSlot.id == slot_id))
     slot = result.scalar_one_or_none()
     if not slot:
         raise HTTPException(status_code=404, detail="Time slot not found")
-    
     update_data = data.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(slot, key, value)

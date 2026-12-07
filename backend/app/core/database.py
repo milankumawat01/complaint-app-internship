@@ -21,4 +21,8 @@ async def get_db():
             await session.rollback()
             raise
         finally:
+<<<<<<< HEAD
             await session.close()
+=======
+            await session.close()
+>>>>>>> 495367596994c20c504bed53b6c8a31fa25827af
