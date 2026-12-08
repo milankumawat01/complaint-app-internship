@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -9,9 +10,14 @@ import {
   Clock3,
   MapPin,
   UserRound,
+  Star,
 } from "lucide-react";
 
-import { getResidentComplaintById } from "@/services/resident.service";
+import {
+  getResidentComplaintById,
+  rateResidentComplaint,
+} from "@/services/resident.service";
+
 import type {
   ComplaintStatus,
   ResidentComplaintDetail as ResidentComplaintDetailType,
@@ -62,6 +68,11 @@ function ResidentComplaintDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [ratingStars, setRatingStars] = useState(0);
+  const [ratingComment, setRatingComment] = useState("");
+  const [ratingSubmitting, setRatingSubmitting] = useState(false);
+  const [ratingError, setRatingError] = useState("");
+
   useEffect(() => {
     const loadComplaint = async () => {
       const complaintId = Number(id);
@@ -88,6 +99,39 @@ function ResidentComplaintDetail() {
 
     void loadComplaint();
   }, [id]);
+
+  const handleSubmitRating = async () => {
+    if (!complaint || ratingStars < 1 || ratingStars > 5) {
+      setRatingError("Please select a rating from 1 to 5 stars.");
+      return;
+    }
+
+    if (complaint.status !== "COMPLETED" || complaint.rating !== null) {
+      setRatingError("This complaint cannot be rated.");
+      return;
+    }
+
+    try {
+      setRatingSubmitting(true);
+      setRatingError("");
+
+      const response = await rateResidentComplaint(
+        complaint.id,
+        ratingStars,
+        ratingComment.trim(),
+      );
+
+      setComplaint({
+        ...complaint,
+        rating: response.stars,
+      });
+    } catch (err) {
+      console.error("Rating submission failed:", err);
+      setRatingError("Unable to submit rating. Please try again.");
+    } finally {
+      setRatingSubmitting(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -141,9 +185,7 @@ function ResidentComplaintDetail() {
     })),
   ];
 
-  if (
-    timeline[timeline.length - 1]?.status !== complaint.status
-  ) {
+  if (timeline[timeline.length - 1]?.status !== complaint.status) {
     timeline.push({
       status: complaint.status,
       date:
@@ -159,6 +201,7 @@ function ResidentComplaintDetail() {
   return (
     <div className="min-h-screen w-full bg-slate-50 px-4 py-8 sm:px-6 lg:px-8">
       <div className="w-full max-w-none space-y-7">
+
         {/* Header */}
         <div>
           <button
@@ -286,7 +329,7 @@ function ResidentComplaintDetail() {
           <section className="rounded-xl border border-violet-200 bg-violet-50 p-5 shadow-sm sm:p-7">
             <div className="flex items-start gap-3">
               <div className="rounded-lg bg-violet-100 p-3 text-violet-700">
-                <ShieldCheckIcon />
+                <CheckCircle2 size={24} />
               </div>
 
               <div className="flex-1">
@@ -331,7 +374,10 @@ function ResidentComplaintDetail() {
               const isCurrent = index === timeline.length - 1;
 
               return (
-                <div key={`${entry.status}-${entry.date}-${index}`} className="flex gap-4">
+                <div
+                  key={`${entry.status}-${entry.date}-${index}`}
+                  className="flex gap-4"
+                >
                   <div className="flex flex-col items-center">
                     <div
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
@@ -388,6 +434,122 @@ function ResidentComplaintDetail() {
           </div>
         )}
 
+        {/* Rate the Work */}
+        {complaint.status === "COMPLETED" && (
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <h2 className="text-lg font-bold text-slate-900">
+              Rate the Work
+            </h2>
+
+            <p className="mt-1 text-sm text-slate-500">
+              Share your experience with the completed work.
+            </p>
+
+            {complaint.rating !== null ? (
+              <div className="mt-5 rounded-lg border border-green-200 bg-green-50 p-5">
+                <div className="flex items-center gap-2 text-green-700">
+                  <CheckCircle2 size={21} />
+                  <h3 className="font-semibold">
+                    Thank you for your feedback!
+                  </h3>
+                </div>
+
+                <p className="mt-2 text-sm text-green-700">
+                  You have already submitted your rating for this complaint.
+                </p>
+
+                <div className="mt-3 flex items-center gap-1">
+                  {Array.from({ length: 5 }, (_, index) => (
+                    <Star
+                      key={index}
+                      size={22}
+                      className={
+                        index < complaint.rating!
+                          ? "fill-amber-400 text-amber-400"
+                          : "text-slate-300"
+                      }
+                    />
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="mt-6 space-y-5">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700">
+                    Your Rating
+                  </label>
+
+                  <div className="mt-3 flex items-center gap-2">
+                    {Array.from({ length: 5 }, (_, index) => {
+                      const value = index + 1;
+
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          onClick={() => setRatingStars(value)}
+                          aria-label={`Rate ${value} out of 5 stars`}
+                          aria-pressed={ratingStars === value}
+                          className="transition hover:scale-110"
+                        >
+                          <Star
+                            size={32}
+                            className={
+                              value <= ratingStars
+                                ? "fill-amber-400 text-amber-400"
+                                : "text-slate-300"
+                            }
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <p className="mt-2 text-xs text-slate-500">
+                    {ratingStars === 0
+                      ? "Select 1 to 5 stars"
+                      : `You selected ${ratingStars} out of 5 stars`}
+                  </p>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="ratingComment"
+                    className="block text-sm font-semibold text-slate-700"
+                  >
+                    Your Comment (Optional)
+                  </label>
+
+                  <textarea
+                    id="ratingComment"
+                    rows={4}
+                    value={ratingComment}
+                    onChange={(event) => setRatingComment(event.target.value)}
+                    placeholder="Share your experience..."
+                    className="mt-2 w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  />
+                </div>
+
+                {ratingError && (
+                  <p className="text-sm font-medium text-red-600">
+                    {ratingError}
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleSubmitRating}
+                  disabled={ratingSubmitting || ratingStars === 0}
+                  className="rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {ratingSubmitting ? "Submitting..." : "Submit Rating"}
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Cancelled Information */}
         {complaint.status === "CANCELLED" && (
           <div className="rounded-xl border border-red-200 bg-red-50 p-5">
             <h2 className="font-bold text-red-800">
@@ -401,10 +563,6 @@ function ResidentComplaintDetail() {
       </div>
     </div>
   );
-}
-
-function ShieldCheckIcon() {
-  return <CheckCircle2 size={24} />;
 }
 
 export default ResidentComplaintDetail;
