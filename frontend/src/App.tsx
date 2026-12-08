@@ -5,6 +5,7 @@ import { ShieldCheck } from "lucide-react";
 
 import Login from "@/pages/Login";
 import ResidentLogin from "@/pages/ResidentLogin";
+import TrackComplaint from "@/pages/TrackComplaint";
 import AdminAdmins from "@/pages/AdminAdmins";
 import FormTesting from "@/pages/FormTesting";
 import ImageViewerTesting from "@/pages/ImageViewerTesting";
@@ -262,6 +263,7 @@ function App() {
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/resident-login" element={<ResidentLogin />} />
+      <Route path="/track-complaint" element={<PublicLayout><TrackComplaint /></PublicLayout>} />
 
       {/* Testing Routes */}
       <Route path="/components-test" element={<ComponentTesting />} />

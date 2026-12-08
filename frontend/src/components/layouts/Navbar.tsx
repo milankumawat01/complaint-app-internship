@@ -43,6 +43,13 @@ function Navbar() {
           </Link>
 
           <Link
+            to="/track-complaint"
+            className="font-medium text-slate-700 transition hover:text-blue-600"
+          >
+            Track Complaint
+          </Link>
+
+          <Link
             to="/login"
             className="font-medium text-slate-700 transition hover:text-blue-600"
           >
@@ -79,6 +86,14 @@ function Navbar() {
               className="font-medium text-slate-700 transition hover:text-blue-600"
             >
               Home
+            </Link>
+
+            <Link
+              to="/track-complaint"
+              onClick={closeMenu}
+              className="font-medium text-slate-700 transition hover:text-blue-600"
+            >
+              Track Complaint
             </Link>
 
             <Link

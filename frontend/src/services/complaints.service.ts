@@ -178,7 +178,7 @@ export const updateComplaint = async (
   payload: UpdateComplaintPayload,
 ): Promise<void> => {
   await api.patch(`/admin/complaints/${complaintId}`, payload);
-}; 
+};
 
 export type CloseComplaintStatus = "COMPLETED" | "CANCELLED";
 
@@ -196,4 +196,26 @@ export const closeComplaint = async (
     `/admin/complaints/${complaintId}/close`,
     payload,
   );
+};
+
+// Public complaint tracking response
+export type ComplaintTrackingResponse = {
+  number: string;
+  status: ComplaintStatus;
+  history: ApiComplaintHistory[];
+};
+
+// Track complaint using complaint number and registered mobile number
+export const trackComplaint = async (
+  number: string,
+  mobile: string,
+): Promise<ComplaintTrackingResponse> => {
+  const response = await api.get<ComplaintTrackingResponse>(
+    "/public/complaints/track",
+    {
+      params: { number, mobile },
+    },
+  );
+
+  return response.data;
 };
