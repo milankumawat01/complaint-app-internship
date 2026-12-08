@@ -31,3 +31,5 @@ app.include_router(task_templates_router)
 from app.modules.task_assignments.router import router as task_assignments_router
 app.include_router(task_assignments_router)
 >>>>>>> 495367596994c20c504bed53b6c8a31fa25827af
+from app.modules.ai_score_rules.router import router as ai_score_rules_router
+app.include_router(ai_score_rules_router)
