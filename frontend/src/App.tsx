@@ -1,10 +1,11 @@
 
 import { useState } from "react";
-import { Routes, Route, Link } from "react-router-dom";
+import { Routes, Route, Link, Navigate } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
 
 import Login from "@/pages/Login";
 import ResidentLogin from "@/pages/ResidentLogin";
+import ResidentProfile from "@/pages/ResidentProfile";
 import TrackComplaint from "@/pages/TrackComplaint";
 import PublicComplaintForm from "@/pages/PublicComplaintForm";
 
@@ -254,9 +255,6 @@ function SuperAdmin() {
   return <h1 className="text-3xl font-bold">Super Admin Dashboard</h1>;
 }
 
-function Resident() {
-  return <h1 className="text-3xl font-bold">Resident Dashboard</h1>;
-}
 
 function App() {
   return (
@@ -531,12 +529,22 @@ function App() {
         }
       />
 
-      {/* Resident */}
+      {/* Resident Dashboard - Redirect to Profile */}
       <Route
         path="/resident"
         element={
           <ProtectedRoute allowedRoles={["resident"]}>
-            <Resident />
+            <Navigate to="/resident/profile" replace />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Resident Profile - F67 */}
+      <Route
+        path="/resident/profile"
+        element={
+          <ProtectedRoute allowedRoles={["resident"]}>
+            <ResidentProfile />
           </ProtectedRoute>
         }
       />
