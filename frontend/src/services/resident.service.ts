@@ -60,6 +60,16 @@ export type ResidentComplaintFilters = {
   page_size?: number;
 };
 
+export type CreateResidentComplaintPayload = {
+  name: string;
+  contact: string;
+  email?: string;
+  block: string;
+  type_id: number;
+  preferred_time?: string;
+  description: string;
+};
+
 const mapResidentComplaint = (item: ApiComplaint): Complaint => ({
   id: item.id,
   number: item.number,
@@ -148,6 +158,18 @@ export const rateResidentComplaint = async (
   const response = await api.post<Rating>(
     `/resident/complaints/${id}/rating`,
     { stars, comment },
+  );
+
+  return response.data;
+};
+
+// Create a new complaint for the logged-in resident
+export const createResidentComplaint = async (
+  payload: CreateResidentComplaintPayload,
+): Promise<{ number: string }> => {
+  const response = await api.post<{ number: string }>(
+    "/resident/complaints",
+    payload,
   );
 
   return response.data;

@@ -10,6 +10,7 @@ import StaffComplaints from "@/pages/StaffComplaints";
 import ResidentProfile from "@/pages/ResidentProfile";
 import MyComplaints from "@/pages/MyComplaints";
 import ResidentComplaintDetail from "@/pages/ResidentComplaintDetail";
+import ResidentNewComplaint from "@/pages/ResidentNewComplaint";
 import TrackComplaint from "@/pages/TrackComplaint";
 import PublicComplaintForm from "@/pages/PublicComplaintForm";
 
@@ -101,20 +102,14 @@ function Home() {
 
             <div className="mt-6 grid grid-cols-2 gap-4">
               <div className="rounded-xl bg-slate-50 p-4">
-                <h3 className="font-semibold text-slate-900">
-                  Easy Access
-                </h3>
-
+                <h3 className="font-semibold text-slate-900">Easy Access</h3>
                 <p className="mt-1 text-sm text-slate-500">
                   Simple complaint submission
                 </p>
               </div>
 
               <div className="rounded-xl bg-slate-50 p-4">
-                <h3 className="font-semibold text-slate-900">
-                  Stay Updated
-                </h3>
-
+                <h3 className="font-semibold text-slate-900">Stay Updated</h3>
                 <p className="mt-1 text-sm text-slate-500">
                   Follow complaint progress
                 </p>
@@ -175,9 +170,7 @@ function ComponentTesting() {
         </div>
 
         <div className="space-y-3 rounded-lg border bg-white p-5">
-          <h2 className="font-semibold text-gray-800">
-            Toast Testing
-          </h2>
+          <h2 className="font-semibold text-gray-800">Toast Testing</h2>
 
           <div className="flex flex-wrap gap-3">
             <button
@@ -209,9 +202,7 @@ function ComponentTesting() {
         onClose={() => setModalOpen(false)}
         title="Test Modal"
       >
-        <p className="text-gray-600">
-          Modal is working successfully!
-        </p>
+        <p className="text-gray-600">Modal is working successfully!</p>
 
         <button
           onClick={() => setModalOpen(false)}
@@ -226,9 +217,7 @@ function ComponentTesting() {
         onClose={() => setDrawerOpen(false)}
         title="Test Drawer"
       >
-        <p className="text-gray-600">
-          Drawer is working successfully!
-        </p>
+        <p className="text-gray-600">Drawer is working successfully!</p>
 
         <button
           onClick={() => setDrawerOpen(false)}
@@ -264,9 +253,7 @@ function App() {
     <Routes>
       {/* Public Routes */}
       <Route path="/" element={<Home />} />
-
       <Route path="/login" element={<Login />} />
-
       <Route path="/resident-login" element={<ResidentLogin />} />
 
       {/* Staff Login */}
@@ -551,6 +538,16 @@ function App() {
         element={
           <ProtectedRoute allowedRoles={["resident"]}>
             <Navigate to="/resident/profile" replace />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Resident New Complaint - F71 */}
+      <Route
+        path="/resident/new-complaint"
+        element={
+          <ProtectedRoute allowedRoles={["resident"]}>
+            <ResidentNewComplaint />
           </ProtectedRoute>
         }
       />
