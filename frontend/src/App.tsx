@@ -5,7 +5,11 @@ import { ShieldCheck } from "lucide-react";
 
 import Login from "@/pages/Login";
 import ResidentLogin from "@/pages/ResidentLogin";
+import StaffLogin from "@/pages/StaffLogin";
+import StaffComplaints from "@/pages/StaffComplaints";
 import ResidentProfile from "@/pages/ResidentProfile";
+import MyComplaints from "@/pages/MyComplaints";
+import ResidentComplaintDetail from "@/pages/ResidentComplaintDetail";
 import TrackComplaint from "@/pages/TrackComplaint";
 import PublicComplaintForm from "@/pages/PublicComplaintForm";
 
@@ -255,7 +259,6 @@ function SuperAdmin() {
   return <h1 className="text-3xl font-bold">Super Admin Dashboard</h1>;
 }
 
-
 function App() {
   return (
     <Routes>
@@ -265,6 +268,19 @@ function App() {
       <Route path="/login" element={<Login />} />
 
       <Route path="/resident-login" element={<ResidentLogin />} />
+
+      {/* Staff Login */}
+      <Route path="/staff-login" element={<StaffLogin />} />
+
+      {/* Staff Dashboard */}
+      <Route
+        path="/staff/complaints"
+        element={
+          <ProtectedRoute allowedRoles={["staff"]}>
+            <StaffComplaints />
+          </ProtectedRoute>
+        }
+      />
 
       <Route
         path="/track-complaint"
@@ -545,6 +561,26 @@ function App() {
         element={
           <ProtectedRoute allowedRoles={["resident"]}>
             <ResidentProfile />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* My Complaints - F68 */}
+      <Route
+        path="/resident/complaints"
+        element={
+          <ProtectedRoute allowedRoles={["resident"]}>
+            <MyComplaints />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Resident Complaint Details - F69 */}
+      <Route
+        path="/resident/complaints/:id"
+        element={
+          <ProtectedRoute allowedRoles={["resident"]}>
+            <ResidentComplaintDetail />
           </ProtectedRoute>
         }
       />

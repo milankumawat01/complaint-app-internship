@@ -13,27 +13,33 @@ function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) {
   const accessToken = localStorage.getItem("access_token");
   const userData = localStorage.getItem("user");
 
-  if (!accessToken || !userData) {
-    const isResidentRoute = location.pathname.startsWith("/resident");
+  const isResidentRoute = location.pathname.startsWith("/resident");
+  const isStaffRoute = location.pathname.startsWith("/staff");
 
-    return (
-      <Navigate
-        to={isResidentRoute ? "/resident-login" : "/login"}
-        replace
-      />
-    );
+  const loginPath = isResidentRoute
+    ? "/resident-login"
+    : isStaffRoute
+      ? "/staff-login"
+      : "/login";
+
+  if (!accessToken || !userData) {
+    return <Navigate to={loginPath} replace />;
   }
 
   let user: { role: string };
 
   try {
     user = JSON.parse(userData);
+
+    if (!user || typeof user.role !== "string") {
+      throw new Error("Invalid user data");
+    }
   } catch {
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
     localStorage.removeItem("user");
 
-    return <Navigate to="/login" replace />;
+    return <Navigate to={loginPath} replace />;
   }
 
   if (!allowedRoles.includes(user.role)) {

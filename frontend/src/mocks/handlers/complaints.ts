@@ -3,6 +3,7 @@ import { http, HttpResponse } from "msw";
 import { getMockStaffById } from "./staff";
 
 const BASE = `${import.meta.env.VITE_API_URL}/api/v1`;
+const STORAGE_KEY = "mock_complaints";
 
 type ComplaintStatus =
   | "PENDING"
@@ -40,7 +41,7 @@ const complaintTypes: ComplaintType[] = [
   { id: 5, name: "Electrical" },
 ];
 
-const complaints: Complaint[] = [
+const initialComplaints: Complaint[] = [
   {
     id: 42,
     number: "1001",
@@ -60,6 +61,60 @@ const complaints: Complaint[] = [
     history: [],
   },
 ];
+
+const complaints: Complaint[] = (() => {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+
+    if (saved) {
+      const parsed = JSON.parse(saved);
+
+      if (Array.isArray(parsed)) {
+        return parsed as Complaint[];
+      }
+    }
+  } catch {
+    console.warn("Unable to load saved mock complaints.");
+  }
+
+  return [...initialComplaints];
+})();
+
+// Refresh in-memory complaints from localStorage.
+// This keeps different browser tabs in sync.
+const syncComplaints = () => {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+
+    if (saved) {
+      const parsed = JSON.parse(saved);
+
+      if (Array.isArray(parsed)) {
+        complaints.splice(0, complaints.length, ...parsed);
+      }
+    }
+  } catch {
+    console.warn("Unable to sync mock complaints.");
+  }
+};
+
+// Save complaints for other tabs and future page loads.
+const saveComplaints = () => {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(complaints));
+  } catch {
+    console.warn("Unable to save mock complaints.");
+  }
+};
+
+// Listen for changes made in another browser tab.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key === STORAGE_KEY) {
+      syncComplaints();
+    }
+  });
+}
 
 const resident = {
   id: 7,
@@ -114,6 +169,8 @@ const normalizeProfessionName = (name: string) => {
 };
 
 const createComplaint = (body: Record<string, unknown>): Complaint => {
+  syncComplaints();
+
   const type = complaintTypes.find(
     (item) => item.id === Number(body.type_id),
   );
@@ -143,6 +200,8 @@ const createComplaint = (body: Record<string, unknown>): Complaint => {
   };
 
   complaints.push(complaint);
+  saveComplaints();
+
   return complaint;
 };
 
@@ -165,6 +224,8 @@ export const complaintsHandlers = [
 
   // Public complaint tracking
   http.get(`${BASE}/public/complaints/track`, ({ request }) => {
+    syncComplaints();
+
     const url = new URL(request.url);
     const number = url.searchParams.get("number");
     const mobile = url.searchParams.get("mobile");
@@ -213,6 +274,8 @@ export const complaintsHandlers = [
   }),
 
   http.delete(`${BASE}/admin/complaint-types/:id`, ({ params }) => {
+    syncComplaints();
+
     const id = Number(params.id);
     const inUse = complaints.some((item) => item.type.id === id);
 
@@ -238,6 +301,8 @@ export const complaintsHandlers = [
 
   // Admin complaint list
   http.get(`${BASE}/admin/complaints`, ({ request }) => {
+    syncComplaints();
+
     const url = new URL(request.url);
     const search = url.searchParams.get("search")?.toLowerCase() ?? "";
     const status = url.searchParams.get("status");
@@ -267,6 +332,8 @@ export const complaintsHandlers = [
 
   // Admin complaint counts
   http.get(`${BASE}/admin/complaints/counts`, () => {
+    syncComplaints();
+
     const counts = {
       PENDING: 0,
       ASSIGNED: 0,
@@ -292,6 +359,8 @@ export const complaintsHandlers = [
 
   // Admin complaint details
   http.get(`${BASE}/admin/complaints/:id`, ({ params }) => {
+    syncComplaints();
+
     const complaint = complaints.find(
       (item) => item.id === Number(params.id),
     );
@@ -301,6 +370,8 @@ export const complaintsHandlers = [
 
   // Admin complaint update
   http.patch(`${BASE}/admin/complaints/:id`, async ({ params, request }) => {
+    syncComplaints();
+
     const body = (await request.json()) as Record<string, unknown>;
     const complaint = complaints.find(
       (item) => item.id === Number(params.id),
@@ -333,6 +404,8 @@ export const complaintsHandlers = [
       complaint.preferred_time = String(body.preferred_time);
     }
 
+    saveComplaints();
+
     return HttpResponse.json(complaint);
   }),
 
@@ -340,6 +413,8 @@ export const complaintsHandlers = [
   http.post(
     `${BASE}/admin/complaints/:id/assign`,
     async ({ params, request }) => {
+      syncComplaints();
+
       const body = (await request.json()) as { staff_id: number };
 
       const complaint = complaints.find(
@@ -415,6 +490,8 @@ export const complaintsHandlers = [
           : `Complaint assigned to ${selectedStaff.name}`,
       );
 
+      saveComplaints();
+
       return HttpResponse.json(complaint);
     },
   ),
@@ -423,6 +500,8 @@ export const complaintsHandlers = [
   http.post(
     `${BASE}/admin/complaints/:id/close`,
     async ({ params, request }) => {
+      syncComplaints();
+
       const body = (await request.json()) as {
         status?: unknown;
         reason?: unknown;
@@ -490,6 +569,7 @@ export const complaintsHandlers = [
       }
 
       addHistory(complaint, reason);
+      saveComplaints();
 
       return HttpResponse.json(complaint);
     },
@@ -497,6 +577,8 @@ export const complaintsHandlers = [
 
   // Staff complaint list
   http.get(`${BASE}/staff/complaints`, ({ request }) => {
+    syncComplaints();
+
     const url = new URL(request.url);
     const status = url.searchParams.get("status");
 
@@ -509,6 +591,8 @@ export const complaintsHandlers = [
 
   // Staff complaint details
   http.get(`${BASE}/staff/complaints/:id`, ({ params }) => {
+    syncComplaints();
+
     const complaint = complaints.find(
       (item) => item.id === Number(params.id),
     );
@@ -518,6 +602,8 @@ export const complaintsHandlers = [
 
   // Staff start complaint
   http.post(`${BASE}/staff/complaints/:id/start`, ({ params }) => {
+    syncComplaints();
+
     const complaint = complaints.find(
       (item) => item.id === Number(params.id),
     );
@@ -528,32 +614,41 @@ export const complaintsHandlers = [
     complaint.started_at = new Date().toISOString();
     addHistory(complaint, "Work started");
 
+    saveComplaints();
+
     return HttpResponse.json(complaint);
   }),
 
   // Staff complete complaint
-  http.post(`${BASE}/staff/complaints/:id/complete`, async ({ params, request }) => {
-    const body = (await request.json()) as { otp: string };
+  http.post(
+    `${BASE}/staff/complaints/:id/complete`,
+    async ({ params, request }) => {
+      syncComplaints();
 
-    const complaint = complaints.find(
-      (item) => item.id === Number(params.id),
-    );
+      const body = (await request.json()) as { otp: string };
 
-    if (!complaint) return notFound();
-
-    if (body.otp !== "482913") {
-      return HttpResponse.json(
-        { detail: "Invalid OTP" },
-        { status: 422 },
+      const complaint = complaints.find(
+        (item) => item.id === Number(params.id),
       );
-    }
 
-    complaint.status = "COMPLETED";
-    complaint.completed_at = new Date().toISOString();
-    addHistory(complaint, "Work completed");
+      if (!complaint) return notFound();
 
-    return HttpResponse.json(complaint);
-  }),
+      if (body.otp !== "482913") {
+        return HttpResponse.json(
+          { detail: "Invalid OTP" },
+          { status: 422 },
+        );
+      }
+
+      complaint.status = "COMPLETED";
+      complaint.completed_at = new Date().toISOString();
+      addHistory(complaint, "Work completed");
+
+      saveComplaints();
+
+      return HttpResponse.json(complaint);
+    },
+  ),
 
   // Resident profile
   http.get(`${BASE}/resident/me`, () =>
@@ -583,6 +678,8 @@ export const complaintsHandlers = [
 
   // Resident complaint list
   http.get(`${BASE}/resident/complaints`, ({ request }) => {
+    syncComplaints();
+
     const url = new URL(request.url);
     const status = url.searchParams.get("status");
 
@@ -597,6 +694,8 @@ export const complaintsHandlers = [
 
   // Resident complaint details
   http.get(`${BASE}/resident/complaints/:id`, ({ params }) => {
+    syncComplaints();
+
     const complaint = complaints.find(
       (item) =>
         item.id === Number(params.id) &&
@@ -613,33 +712,40 @@ export const complaintsHandlers = [
   }),
 
   // Resident complaint rating
-  http.post(`${BASE}/resident/complaints/:id/rating`, async ({ params, request }) => {
-    const body = (await request.json()) as {
-      stars: number;
-      comment?: string;
-    };
+  http.post(
+    `${BASE}/resident/complaints/:id/rating`,
+    async ({ params, request }) => {
+      syncComplaints();
 
-    const complaint = complaints.find(
-      (item) =>
-        item.id === Number(params.id) &&
-        item.contact === resident.mobile,
-    );
+      const body = (await request.json()) as {
+        stars: number;
+        comment?: string;
+      };
 
-    if (!complaint) return notFound();
-
-    if (complaint.status !== "COMPLETED" || complaint.rating) {
-      return HttpResponse.json(
-        { detail: "Complaint cannot be rated" },
-        { status: 409 },
+      const complaint = complaints.find(
+        (item) =>
+          item.id === Number(params.id) &&
+          item.contact === resident.mobile,
       );
-    }
 
-    complaint.rating = {
-      stars: body.stars,
-      comment: body.comment,
-      created_at: new Date().toISOString(),
-    };
+      if (!complaint) return notFound();
 
-    return HttpResponse.json(complaint.rating, { status: 201 });
-  }),
+      if (complaint.status !== "COMPLETED" || complaint.rating) {
+        return HttpResponse.json(
+          { detail: "Complaint cannot be rated" },
+          { status: 409 },
+        );
+      }
+
+      complaint.rating = {
+        stars: body.stars,
+        comment: body.comment,
+        created_at: new Date().toISOString(),
+      };
+
+      saveComplaints();
+
+      return HttpResponse.json(complaint.rating, { status: 201 });
+    },
+  ),
 ];

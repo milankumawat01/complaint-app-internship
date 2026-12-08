@@ -53,6 +53,46 @@ export type StaffComplaintResponse = {
   page_size: number;
 };
 
+// Staff Work Complaint Types
+export type StaffWorkStatus =
+  | "PENDING"
+  | "ASSIGNED"
+  | "IN_PROGRESS"
+  | "COMPLETED"
+  | "CANCELLED";
+
+export type StaffWorkComplaint = {
+  id: number;
+  number: string;
+  name: string;
+  contact: string;
+  email?: string;
+  block: string;
+  type: {
+    id: number;
+    name: string;
+  };
+  preferred_time?: string;
+  description: string;
+  status: StaffWorkStatus;
+  staff: {
+    id: number;
+    name: string;
+    contact?: string;
+  } | null;
+  started_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+};
+
+export type StaffWorkComplaintResponse = {
+  items: StaffWorkComplaint[];
+  total: number;
+  page: number;
+  page_size: number;
+};
+
+// Admin Staff APIs
 export const getStaff = async (
   filters: StaffFilters = {},
 ): Promise<StaffListResponse> => {
@@ -108,6 +148,40 @@ export const getStaffComplaints = async (
       page,
       page_size: pageSize,
     },
+  });
+
+  return response.data;
+};
+
+// Staff Work APIs
+export const getStaffWorkComplaints = async (
+  page = 1,
+  pageSize = 20,
+): Promise<StaffWorkComplaintResponse> => {
+  const response = await api.get("/staff/complaints", {
+    params: {
+      page,
+      page_size: pageSize,
+    },
+  });
+
+  return response.data;
+};
+
+export const startStaffComplaint = async (
+  id: number,
+): Promise<StaffWorkComplaint> => {
+  const response = await api.post(`/staff/complaints/${id}/start`);
+
+  return response.data;
+};
+
+export const completeStaffComplaint = async (
+  id: number,
+  otp: string,
+): Promise<StaffWorkComplaint> => {
+  const response = await api.post(`/staff/complaints/${id}/complete`, {
+    otp,
   });
 
   return response.data;
