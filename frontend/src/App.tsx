@@ -6,6 +6,8 @@ import { ShieldCheck } from "lucide-react";
 import Login from "@/pages/Login";
 import ResidentLogin from "@/pages/ResidentLogin";
 import TrackComplaint from "@/pages/TrackComplaint";
+import PublicComplaintForm from "@/pages/PublicComplaintForm";
+
 import AdminAdmins from "@/pages/AdminAdmins";
 import FormTesting from "@/pages/FormTesting";
 import ImageViewerTesting from "@/pages/ImageViewerTesting";
@@ -63,7 +65,7 @@ function Home() {
 
             <div className="mt-8 flex flex-col gap-4 sm:flex-row">
               <Link
-                to="/resident-login"
+                to="/submit-complaint"
                 className="rounded-lg bg-blue-600 px-7 py-3 text-center font-semibold text-white shadow-lg shadow-blue-200 transition hover:bg-blue-700"
               >
                 Submit a Complaint
@@ -261,9 +263,29 @@ function App() {
     <Routes>
       {/* Public Routes */}
       <Route path="/" element={<Home />} />
+
       <Route path="/login" element={<Login />} />
+
       <Route path="/resident-login" element={<ResidentLogin />} />
-      <Route path="/track-complaint" element={<PublicLayout><TrackComplaint /></PublicLayout>} />
+
+      <Route
+        path="/track-complaint"
+        element={
+          <PublicLayout>
+            <TrackComplaint />
+          </PublicLayout>
+        }
+      />
+
+      {/* Public Complaint Form - F64 */}
+      <Route
+        path="/submit-complaint"
+        element={
+          <PublicLayout>
+            <PublicComplaintForm />
+          </PublicLayout>
+        }
+      />
 
       {/* Testing Routes */}
       <Route path="/components-test" element={<ComponentTesting />} />

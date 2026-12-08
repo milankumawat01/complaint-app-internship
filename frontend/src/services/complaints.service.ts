@@ -219,3 +219,37 @@ export const trackComplaint = async (
 
   return response.data;
 };
+
+// Public complaint form payload
+export type CreatePublicComplaintPayload = {
+  name: string;
+  contact: string;
+  email?: string;
+  block: string;
+  type_id: number;
+  preferred_time?: string;
+  description: string;
+};
+
+// Get complaint types for public complaint form
+export const getPublicComplaintTypes = async (): Promise<
+  ComplaintType[]
+> => {
+  const response = await api.get<ComplaintType[]>(
+    "/public/complaint-types",
+  );
+
+  return response.data;
+};
+
+// Submit a public complaint
+export const createPublicComplaint = async (
+  payload: CreatePublicComplaintPayload,
+): Promise<{ number: string }> => {
+  const response = await api.post<{ number: string }>(
+    "/public/complaints",
+    payload,
+  );
+
+  return response.data;
+};
