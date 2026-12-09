@@ -46,6 +46,22 @@ export type UpdateTaskAssignmentPayload = {
   date?: string;
 };
 
+// Bulk assignment payload
+export type BulkTaskAssignmentPayload = {
+  template_id: number;
+  staff_id: number;
+  time_slot_id: number;
+  sub_location_ids: number[];
+  from: string;
+  to: string;
+};
+
+// Bulk assignment response
+export type BulkTaskAssignmentResponse = {
+  created: number;
+  skipped_duplicates: number;
+};
+
 // Get task assignments
 export const getTaskAssignments = async (
   filters: TaskAssignmentFilters = {},
@@ -57,12 +73,24 @@ export const getTaskAssignments = async (
   return response.data;
 };
 
-// Create task assignment
+// Create single task assignment
 export const createTaskAssignment = async (
   payload: CreateTaskAssignmentPayload,
 ): Promise<TaskAssignmentRecord> => {
   const response = await api.post(
     "/admin/task-assignments",
+    payload,
+  );
+
+  return response.data;
+};
+
+// Create bulk task assignments
+export const createBulkTaskAssignments = async (
+  payload: BulkTaskAssignmentPayload,
+): Promise<BulkTaskAssignmentResponse> => {
+  const response = await api.post(
+    "/admin/task-assignments/bulk",
     payload,
   );
 

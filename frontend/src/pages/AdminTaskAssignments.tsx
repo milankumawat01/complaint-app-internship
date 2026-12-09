@@ -6,6 +6,7 @@ import {
   RefreshCw,
   ClipboardList,
   Plus,
+  Layers,
 } from "lucide-react";
 
 import DataTable, {
@@ -14,6 +15,7 @@ import DataTable, {
 import Modal from "@/components/ui/modal";
 import Confirm from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
+import BulkAssignmentWizard from "@/components/admin/BulkAssignmentWizard";
 
 import {
   getTaskAssignments,
@@ -108,6 +110,9 @@ function AdminTaskAssignments() {
   >([]);
   const [subLocationsLoading, setSubLocationsLoading] = useState(false);
   const [creating, setCreating] = useState(false);
+
+  // Bulk assignment wizard state
+  const [bulkOpen, setBulkOpen] = useState(false);
 
   // Edit assignment state
   const [editOpen, setEditOpen] = useState(false);
@@ -546,6 +551,15 @@ function AdminTaskAssignments() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            onClick={() => setBulkOpen(true)}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100"
+          >
+            <Layers size={16} />
+            Bulk Assign
+          </button>
+
+          <button
+            type="button"
             onClick={openCreate}
             className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
           >
@@ -727,6 +741,20 @@ function AdminTaskAssignments() {
             </button>
           </div>
         )}
+      />
+
+      {/* Bulk Assignment Wizard */}
+      <BulkAssignmentWizard
+        isOpen={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        staffOptions={staffOptions}
+        locationOptions={locationOptions}
+        slotOptions={slotOptions}
+        templateOptions={templateOptions}
+        onSuccess={async () => {
+          setPage(1);
+          await loadAssignments();
+        }}
       />
 
       {/* Create Assignment Modal */}

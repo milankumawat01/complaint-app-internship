@@ -52,6 +52,17 @@ const subLocations: SubLocation[] = [
   },
 ];
 
+// Get parent location ID using sub-location ID
+export const getMockLocationIdForSubLocation = (
+  subLocationId: number,
+): number | null => {
+  const item = subLocations.find(
+    (location) => location.id === subLocationId,
+  );
+
+  return item?.location_id ?? null;
+};
+
 const timeSlots: TimeSlot[] = [
   {
     id: 1,
@@ -63,7 +74,6 @@ const timeSlots: TimeSlot[] = [
 ];
 
 // Time Slot Validation Helpers
-
 const isValidTime = (time: string) => {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
 };
@@ -209,20 +219,23 @@ export const locationsHandlers = [
   }),
 
   // 35. Update Location Status
-  http.patch(`${BASE}/admin/locations/:id/status`, async ({ params, request }) => {
-    const body = (await request.json()) as { is_active: boolean };
-    const item = locations.find((x) => x.id === Number(params.id));
+  http.patch(
+    `${BASE}/admin/locations/:id/status`,
+    async ({ params, request }) => {
+      const body = (await request.json()) as { is_active: boolean };
+      const item = locations.find((x) => x.id === Number(params.id));
 
-    if (!item) {
-      return HttpResponse.json(
-        { detail: "Location not found" },
-        { status: 404 },
-      );
-    }
+      if (!item) {
+        return HttpResponse.json(
+          { detail: "Location not found" },
+          { status: 404 },
+        );
+      }
 
-    item.is_active = body.is_active;
-    return HttpResponse.json(item);
-  }),
+      item.is_active = body.is_active;
+      return HttpResponse.json(item);
+    },
+  ),
 
   // 36. Get Sub-locations
   http.get(`${BASE}/admin/sub-locations`, ({ request }) => {

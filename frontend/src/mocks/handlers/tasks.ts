@@ -1,5 +1,6 @@
 
 import { http, HttpResponse } from "msw";
+import { getMockLocationIdForSubLocation } from "./locations";
 
 const BASE = `${import.meta.env.VITE_API_URL}/api/v1`;
 
@@ -73,6 +74,19 @@ const assignmentExists = (
       item.date === data.date &&
       item.sub_location_id === data.sub_location_id,
   );
+
+const isValidDate = (value: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const date = new Date(`${value}T00:00:00.000Z`);
+
+  return (
+    !Number.isNaN(date.getTime()) &&
+    date.toISOString().slice(0, 10) === value
+  );
+};
 
 export const tasksHandlers = [
   // Task templates list
@@ -152,22 +166,25 @@ export const tasksHandlers = [
   }),
 
   // Update template status
-  http.patch(`${BASE}/admin/task-templates/:id/status`, async ({ params, request }) => {
-    const body = (await request.json()) as { is_active: boolean };
-    const item = templates.find(
-      (template) => template.id === Number(params.id),
-    );
-
-    if (!item) {
-      return HttpResponse.json(
-        { detail: "Task template not found" },
-        { status: 404 },
+  http.patch(
+    `${BASE}/admin/task-templates/:id/status`,
+    async ({ params, request }) => {
+      const body = (await request.json()) as { is_active: boolean };
+      const item = templates.find(
+        (template) => template.id === Number(params.id),
       );
-    }
 
-    item.is_active = body.is_active;
-    return HttpResponse.json(item);
-  }),
+      if (!item) {
+        return HttpResponse.json(
+          { detail: "Task template not found" },
+          { status: 404 },
+        );
+      }
+
+      item.is_active = body.is_active;
+      return HttpResponse.json(item);
+    },
+  ),
 
   // Task assignments list
   http.get(`${BASE}/admin/task-assignments`, ({ request }) => {
@@ -229,29 +246,81 @@ export const tasksHandlers = [
       to: string;
     };
 
+    // Validate template
+    const template = templates.find(
+      (item) => item.id === body.template_id && item.is_active,
+    );
+
+    if (!template) {
+      return HttpResponse.json(
+        { detail: "Active task template not found" },
+        { status: 404 },
+      );
+    }
+
+    // Validate required fields
+    if (
+      !body.staff_id ||
+      !body.time_slot_id ||
+      !Array.isArray(body.sub_location_ids) ||
+      body.sub_location_ids.length === 0
+    ) {
+      return HttpResponse.json(
+        { detail: "Please provide staff, time slot and at least one area" },
+        { status: 400 },
+      );
+    }
+
+    // Validate dates
+    if (
+      !isValidDate(body.from) ||
+      !isValidDate(body.to) ||
+      body.from > body.to
+    ) {
+      return HttpResponse.json(
+        { detail: "Please provide a valid date range" },
+        { status: 400 },
+      );
+    }
+
+    // Resolve and validate every selected sub-location before creating anything
+    const selectedAreas = body.sub_location_ids.map((subLocationId) => ({
+      subLocationId,
+      locationId: getMockLocationIdForSubLocation(subLocationId),
+    }));
+
+    const invalidArea = selectedAreas.find(
+      (area) => area.locationId === null,
+    );
+
+    if (invalidArea) {
+      return HttpResponse.json(
+        {
+          detail: `Sub-location ${invalidArea.subLocationId} not found`,
+        },
+        { status: 400 },
+      );
+    }
+
     let created = 0;
     let skippedDuplicates = 0;
 
-    const startDate = new Date(`${body.from}T00:00:00`);
-    const endDate = new Date(`${body.to}T00:00:00`);
+    const startDate = new Date(`${body.from}T00:00:00.000Z`);
+    const endDate = new Date(`${body.to}T00:00:00.000Z`);
 
     for (
       const current = new Date(startDate);
       current <= endDate;
-      current.setDate(current.getDate() + 1)
+      current.setUTCDate(current.getUTCDate() + 1)
     ) {
-      const date = [
-        current.getFullYear(),
-        String(current.getMonth() + 1).padStart(2, "0"),
-        String(current.getDate()).padStart(2, "0"),
-      ].join("-");
+      const date = current.toISOString().slice(0, 10);
 
-      for (const subLocationId of body.sub_location_ids) {
+      for (const area of selectedAreas) {
         const assignmentData = {
           template_id: body.template_id,
           staff_id: body.staff_id,
-          location_id: 1,
-          sub_location_id: subLocationId,
+          location_id: area.locationId as number,
+          sub_location_id: area.subLocationId,
           time_slot_id: body.time_slot_id,
           date,
         };
@@ -292,32 +361,35 @@ export const tasksHandlers = [
   }),
 
   // Update assignment
-  http.patch(`${BASE}/admin/task-assignments/:id`, async ({ params, request }) => {
-    const body = (await request.json()) as Partial<
-      Pick<TaskAssignment, "staff_id" | "time_slot_id" | "date">
-    >;
+  http.patch(
+    `${BASE}/admin/task-assignments/:id`,
+    async ({ params, request }) => {
+      const body = (await request.json()) as Partial<
+        Pick<TaskAssignment, "staff_id" | "time_slot_id" | "date">
+      >;
 
-    const item = assignments.find(
-      (task) => task.id === Number(params.id),
-    );
-
-    if (!item) {
-      return HttpResponse.json(
-        { detail: "Assignment not found" },
-        { status: 404 },
+      const item = assignments.find(
+        (task) => task.id === Number(params.id),
       );
-    }
 
-    if (item.status !== "PENDING") {
-      return HttpResponse.json(
-        { detail: "Only pending assignments can be updated" },
-        { status: 409 },
-      );
-    }
+      if (!item) {
+        return HttpResponse.json(
+          { detail: "Assignment not found" },
+          { status: 404 },
+        );
+      }
 
-    Object.assign(item, body);
-    return HttpResponse.json(item);
-  }),
+      if (item.status !== "PENDING") {
+        return HttpResponse.json(
+          { detail: "Only pending assignments can be updated" },
+          { status: 409 },
+        );
+      }
+
+      Object.assign(item, body);
+      return HttpResponse.json(item);
+    },
+  ),
 
   // Delete assignment
   http.delete(`${BASE}/admin/task-assignments/:id`, ({ params }) => {
