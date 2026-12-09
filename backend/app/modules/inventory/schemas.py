@@ -37,3 +37,8 @@ class ProductResponse(BaseModel):
     image: Optional[str]
     class Config:
         from_attributes = True
+class PaginatedProductsResponse(BaseModel):
+    items: List[ProductResponse]
+    total: int
+    page: int
+    page_size: int
