@@ -42,9 +42,6 @@ async def update_product(product_id: int, data: schemas.ProductUpdate, db: Async
 @router.delete("/api/v1/admin/products/{product_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_product(product_id: int, db: AsyncSession = Depends(get_db), user: dict = Depends(require_role("admin"))):
     await service.delete_product(db, product_id)
-async def upload_product_image(db: AsyncSession, product_id: int, file_key: str):
-    product = await get_product_details(db, product_id)
-    product.image = file_key
-    await db.commit()
-    await db.refresh(product)
-    return product
+@router.post("/api/v1/admin/products/{product_id}/image", response_model=schemas.ProductResponse)
+async def upload_product_image(product_id: int, file_key: str, db: AsyncSession = Depends(get_db), user: dict = Depends(require_role("admin"))):
+    return await service.upload_product_image(db, product_id, file_key)
