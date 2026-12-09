@@ -77,3 +77,9 @@ async def delete_product(db: AsyncSession, product_id: int):
     await db.delete(product)
     await db.commit()
     return {"message": "Product deleted"}
+async def upload_product_image(db: AsyncSession, product_id: int, file_key: str):
+    product = await get_product_details(db, product_id)
+    product.image = file_key
+    await db.commit()
+    await db.refresh(product)
+    return product
