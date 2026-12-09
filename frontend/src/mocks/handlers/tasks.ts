@@ -1,6 +1,12 @@
 
 import { http, HttpResponse } from "msw";
-import { getMockLocationIdForSubLocation } from "./locations";
+import {
+  getMockLocationIdForSubLocation,
+  getMockLocationById,
+  getMockSubLocationById,
+  getMockTimeSlotById,
+} from "./locations";
+import { getMockStaffById } from "./staff";
 
 const BASE = `${import.meta.env.VITE_API_URL}/api/v1`;
 
@@ -37,9 +43,9 @@ const assignments: TaskAssignment[] = [
     template_id: 1,
     staff_id: 5,
     location_id: 1,
-    sub_location_id: null,
+    sub_location_id: 1,
     time_slot_id: 1,
-    date: "2026-11-27",
+    date: new Date().toISOString().slice(0, 10),
     status: "PENDING",
   },
 ];
@@ -86,6 +92,51 @@ const isValidDate = (value: string) => {
     !Number.isNaN(date.getTime()) &&
     date.toISOString().slice(0, 10) === value
   );
+};
+
+// Convert flat assignment IDs into the nested API response.
+const toTaskAssignmentResponse = (item: TaskAssignment) => {
+  const template = templates.find(
+    (entry) => entry.id === item.template_id,
+  );
+  const staff = getMockStaffById(item.staff_id);
+  const location = getMockLocationById(item.location_id);
+  const subLocation =
+    item.sub_location_id === null
+      ? undefined
+      : getMockSubLocationById(item.sub_location_id);
+  const timeSlot = getMockTimeSlotById(item.time_slot_id);
+
+  return {
+    id: item.id,
+    template: template
+      ? {
+          id: template.id,
+          name: template.name,
+          area_type: template.area_type,
+          is_active: template.is_active,
+        }
+      : {
+          id: item.template_id,
+          name: `Template #${item.template_id}`,
+          area_type: "COMMON_AREA",
+          is_active: true,
+        },
+    staff: staff
+      ? { id: staff.id, name: staff.name }
+      : { id: item.staff_id, name: `Staff #${item.staff_id}` },
+    location: location
+      ? { id: location.id, name: location.name }
+      : { id: item.location_id, name: `Location #${item.location_id}` },
+    sub_location: subLocation
+      ? { id: subLocation.id, name: subLocation.name }
+      : null,
+    time_slot: timeSlot
+      ? { id: timeSlot.id, label: timeSlot.label }
+      : { id: item.time_slot_id, label: `Time Slot ${item.time_slot_id}` },
+    date: item.date,
+    status: item.status,
+  };
 };
 
 export const tasksHandlers = [
@@ -246,7 +297,6 @@ export const tasksHandlers = [
       to: string;
     };
 
-    // Validate template
     const template = templates.find(
       (item) => item.id === body.template_id && item.is_active,
     );
@@ -258,7 +308,6 @@ export const tasksHandlers = [
       );
     }
 
-    // Validate required fields
     if (
       !body.staff_id ||
       !body.time_slot_id ||
@@ -271,7 +320,6 @@ export const tasksHandlers = [
       );
     }
 
-    // Validate dates
     if (
       !isValidDate(body.from) ||
       !isValidDate(body.to) ||
@@ -283,7 +331,6 @@ export const tasksHandlers = [
       );
     }
 
-    // Resolve and validate every selected sub-location before creating anything
     const selectedAreas = body.sub_location_ids.map((subLocationId) => ({
       subLocationId,
       locationId: getMockLocationIdForSubLocation(subLocationId),
@@ -435,15 +482,19 @@ export const tasksHandlers = [
     });
 
     return HttpResponse.json(
-      Array.from(groups.entries()).map(([timeSlotId, tasks]) => ({
-        time_slot: {
-          id: timeSlotId,
-          label: timeSlotId === 1 ? "Morning" : `Time Slot ${timeSlotId}`,
-          start_time: "09:00",
-          end_time: "12:00",
-        },
-        tasks,
-      })),
+      Array.from(groups.entries()).map(([timeSlotId, tasks]) => {
+        const timeSlot = getMockTimeSlotById(timeSlotId);
+
+        return {
+          time_slot: {
+            id: timeSlotId,
+            label: timeSlot?.label ?? `Time Slot ${timeSlotId}`,
+            start_time: timeSlot?.start_time ?? "09:00",
+            end_time: timeSlot?.end_time ?? "12:00",
+          },
+          tasks: tasks.map(toTaskAssignmentResponse),
+        };
+      }),
     );
   }),
 
@@ -454,7 +505,7 @@ export const tasksHandlers = [
     );
 
     return item
-      ? HttpResponse.json(item)
+      ? HttpResponse.json(toTaskAssignmentResponse(item))
       : HttpResponse.json(
           { detail: "Task not found" },
           { status: 404 },
@@ -462,12 +513,21 @@ export const tasksHandlers = [
   }),
 
   // Staff dashboard summary
-  http.get(`${BASE}/staff/dashboard/summary`, () =>
-    HttpResponse.json({
-      total: 6,
-      pending: 2,
-      in_progress: 1,
-      done: 3,
-    }),
-  ),
+  http.get(`${BASE}/staff/dashboard/summary`, ({ request }) => {
+    const url = new URL(request.url);
+    const date =
+      url.searchParams.get("date") ??
+      new Date().toISOString().slice(0, 10);
+
+    const filtered = assignments.filter(
+      (item) => item.date === date,
+    );
+
+    return HttpResponse.json({
+      total: filtered.length,
+      pending: filtered.filter((item) => item.status === "PENDING").length,
+      in_progress: filtered.filter((item) => item.status === "IN_PROGRESS").length,
+      done: filtered.filter((item) => item.status === "COMPLETED").length,
+    });
+  }),
 ];

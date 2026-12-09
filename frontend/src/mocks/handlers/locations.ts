@@ -73,6 +73,16 @@ const timeSlots: TimeSlot[] = [
   },
 ];
 
+// Lookup helpers for task mock responses
+export const getMockLocationById = (id: number) =>
+  locations.find((item) => item.id === id);
+
+export const getMockSubLocationById = (id: number) =>
+  subLocations.find((item) => item.id === id);
+
+export const getMockTimeSlotById = (id: number) =>
+  timeSlots.find((item) => item.id === id);
+
 // Time Slot Validation Helpers
 const isValidTime = (time: string) => {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
