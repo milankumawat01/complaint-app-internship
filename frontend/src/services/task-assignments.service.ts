@@ -12,6 +12,15 @@ export type TaskAssignmentRecord = {
   status: "PENDING" | "IN_PROGRESS" | "COMPLETED";
 };
 
+export type CreateTaskAssignmentPayload = {
+  template_id: number;
+  staff_id: number;
+  location_id: number;
+  sub_location_id: number;
+  time_slot_id: number;
+  date: string;
+};
+
 export type TaskAssignmentFilters = {
   date?: string;
   from?: string;
@@ -37,13 +46,25 @@ export type UpdateTaskAssignmentPayload = {
   date?: string;
 };
 
-// Get task assignments with filters and pagination
+// Get task assignments
 export const getTaskAssignments = async (
   filters: TaskAssignmentFilters = {},
 ): Promise<TaskAssignmentsResponse> => {
   const response = await api.get("/admin/task-assignments", {
     params: filters,
   });
+
+  return response.data;
+};
+
+// Create task assignment
+export const createTaskAssignment = async (
+  payload: CreateTaskAssignmentPayload,
+): Promise<TaskAssignmentRecord> => {
+  const response = await api.post(
+    "/admin/task-assignments",
+    payload,
+  );
 
   return response.data;
 };

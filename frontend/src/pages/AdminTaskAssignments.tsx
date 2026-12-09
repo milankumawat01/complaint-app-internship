@@ -1,8 +1,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Pencil, Trash2, RefreshCw, ClipboardList } from "lucide-react";
+import {
+  Pencil,
+  Trash2,
+  RefreshCw,
+  ClipboardList,
+  Plus,
+} from "lucide-react";
 
-import api from "@/lib/api";
 import DataTable, {
   type DataTableColumn,
 } from "@/components/DataTable";
@@ -12,11 +17,18 @@ import { useToast } from "@/components/ui/toast";
 
 import {
   getTaskAssignments,
+  createTaskAssignment,
   updateTaskAssignment,
   deleteTaskAssignment,
   type TaskAssignmentRecord,
   type TaskAssignmentFilters,
 } from "@/services/task-assignments.service";
+
+import { getStaff } from "@/services/staff.service";
+import { getLocations } from "@/services/locations.service";
+import { getSubLocations } from "@/services/subLocations.service";
+import { getTimeSlots } from "@/services/timeSlots.service";
+import { getTaskTemplates } from "@/services/task-templates.service";
 
 type Option = {
   id: number;
@@ -26,6 +38,11 @@ type Option = {
 type SlotOption = {
   id: number;
   label: string;
+};
+
+type SubLocationOption = {
+  id: number;
+  name: string;
 };
 
 type AssignmentRow = TaskAssignmentRecord & {
@@ -42,22 +59,25 @@ type EditForm = {
   time_slot_id: string;
 };
 
+type CreateForm = {
+  location_id: string;
+  sub_location_id: string;
+  time_slot_id: string;
+  date: string;
+  staff_id: string;
+  template_id: string;
+};
+
 const PAGE_SIZE = 10;
 
-function getItems<T>(data: unknown): T[] {
-  if (Array.isArray(data)) return data as T[];
-
-  if (
-    data &&
-    typeof data === "object" &&
-    "items" in data &&
-    Array.isArray(data.items)
-  ) {
-    return data.items as T[];
-  }
-
-  return [];
-}
+const initialCreateForm: CreateForm = {
+  location_id: "",
+  sub_location_id: "",
+  time_slot_id: "",
+  date: "",
+  staff_id: "",
+  template_id: "",
+};
 
 function AdminTaskAssignments() {
   const { showToast } = useToast();
@@ -79,6 +99,17 @@ function AdminTaskAssignments() {
   const [slotFilter, setSlotFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
 
+  // Create assignment state
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createForm, setCreateForm] =
+    useState<CreateForm>(initialCreateForm);
+  const [subLocationOptions, setSubLocationOptions] = useState<
+    SubLocationOption[]
+  >([]);
+  const [subLocationsLoading, setSubLocationsLoading] = useState(false);
+  const [creating, setCreating] = useState(false);
+
+  // Edit assignment state
   const [editOpen, setEditOpen] = useState(false);
   const [editing, setEditing] = useState<AssignmentRow | null>(null);
   const [editForm, setEditForm] = useState<EditForm>({
@@ -88,51 +119,68 @@ function AdminTaskAssignments() {
   });
   const [saving, setSaving] = useState(false);
 
+  // Delete assignment state
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState<AssignmentRow | null>(null);
 
+  // Load dropdown options
   const loadOptions = useCallback(async () => {
     try {
       const [staffRes, locationRes, slotRes, templateRes] =
         await Promise.all([
-          api.get("/admin/staff", {
-            params: { page: 1, page_size: 100 },
+          getStaff({
+            status: "ACTIVE",
+            page: 1,
+            page_size: 100,
           }),
-          api.get("/admin/locations", {
-            params: { page: 1, page_size: 100 },
+          getLocations({
+            is_active: true,
+            page: 1,
+            page_size: 100,
           }),
-          api.get("/staff/time-slots"),
-          api.get("/admin/task-templates", {
-            params: { page: 1, page_size: 100 },
+          getTimeSlots(),
+          getTaskTemplates({
+            is_active: true,
+            page: 1,
+            page_size: 100,
           }),
         ]);
 
       setStaffOptions(
-        getItems<{ id: number; name: string }>(staffRes.data).map(
-          (item) => ({ id: item.id, name: item.name }),
-        ),
+        staffRes.items.map((item) => ({
+          id: item.id,
+          name: item.name,
+        })),
       );
 
       setLocationOptions(
-        getItems<{ id: number; name: string }>(locationRes.data).map(
-          (item) => ({ id: item.id, name: item.name }),
-        ),
+        locationRes.items.map((item) => ({
+          id: item.id,
+          name: item.name,
+        })),
       );
 
       setSlotOptions(
-        getItems<{ id: number; label: string }>(slotRes.data),
+        slotRes
+          .filter((item) => item.is_active)
+          .map((item) => ({
+            id: item.id,
+            label: item.label,
+          })),
       );
 
       setTemplateOptions(
-        getItems<{ id: number; name: string }>(templateRes.data).map(
-          (item) => ({ id: item.id, name: item.name }),
-        ),
+        templateRes.items.map((item) => ({
+          id: item.id,
+          name: item.name,
+        })),
       );
     } catch {
-      showToast("Could not load filter options.", "error");
+      showToast("Could not load assignment options.", "error");
     }
   }, [showToast]);
 
+  // Load assignments
   const loadAssignments = useCallback(async () => {
     setLoading(true);
 
@@ -154,19 +202,23 @@ function AdminTaskAssignments() {
         const template = templateOptions.find(
           (option) => option.id === item.template_id,
         );
+
         const staff = staffOptions.find(
           (option) => option.id === item.staff_id,
         );
+
         const location = locationOptions.find(
           (option) => option.id === item.location_id,
         );
+
         const slot = slotOptions.find(
           (option) => option.id === item.time_slot_id,
         );
 
         return {
           ...item,
-          template_name: template?.name ?? `Template #${item.template_id}`,
+          template_name:
+            template?.name ?? `Template #${item.template_id}`,
           staff_name: staff?.name ?? `Staff #${item.staff_id}`,
           location_name:
             location?.name ?? `Location #${item.location_id}`,
@@ -206,6 +258,7 @@ function AdminTaskAssignments() {
     void loadAssignments();
   }, [loadAssignments]);
 
+  // Search
   const filteredAssignments = useMemo(() => {
     const query = search.trim().toLowerCase();
 
@@ -224,6 +277,106 @@ function AdminTaskAssignments() {
     );
   }, [assignments, search]);
 
+  // Open create modal
+  const openCreate = () => {
+    setCreateForm(initialCreateForm);
+    setSubLocationOptions([]);
+    setCreateOpen(true);
+  };
+
+  // Load sub-locations when location changes
+  const handleLocationChange = async (locationId: string) => {
+    setCreateForm((current) => ({
+      ...current,
+      location_id: locationId,
+      sub_location_id: "",
+    }));
+
+    setSubLocationOptions([]);
+
+    if (!locationId) return;
+
+    setSubLocationsLoading(true);
+
+    try {
+      const response = await getSubLocations(Number(locationId));
+
+      setSubLocationOptions(
+        response.items
+          .filter((item) => item.is_active)
+          .map((item) => ({
+            id: item.id,
+            name: item.name,
+          })),
+      );
+    } catch {
+      showToast("Could not load sub-locations.", "error");
+    } finally {
+      setSubLocationsLoading(false);
+    }
+  };
+
+  // Create assignment
+  const handleCreate = async () => {
+    const {
+      location_id,
+      sub_location_id,
+      time_slot_id,
+      date,
+      staff_id,
+      template_id,
+    } = createForm;
+
+    if (
+      !location_id ||
+      !sub_location_id ||
+      !time_slot_id ||
+      !date ||
+      !staff_id ||
+      !template_id
+    ) {
+      showToast("Please fill all required fields.", "error");
+      return;
+    }
+
+    setCreating(true);
+
+    try {
+      await createTaskAssignment({
+        location_id: Number(location_id),
+        sub_location_id: Number(sub_location_id),
+        time_slot_id: Number(time_slot_id),
+        date,
+        staff_id: Number(staff_id),
+        template_id: Number(template_id),
+      });
+
+      showToast("Task assignment created successfully.");
+      setCreateOpen(false);
+      setCreateForm(initialCreateForm);
+      setSubLocationOptions([]);
+      setPage(1);
+
+      await loadAssignments();
+    } catch (error: unknown) {
+      const status = (
+        error as { response?: { status?: number } }
+      )?.response?.status;
+
+      if (status === 409) {
+        showToast(
+          "This task assignment already exists for the selected staff, template, time slot, sub-location and date.",
+          "error",
+        );
+      } else {
+        showToast("Could not create task assignment.", "error");
+      }
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  // Open edit modal
   const openEdit = (item: AssignmentRow) => {
     if (item.status !== "PENDING") {
       showToast("Only pending assignments can be edited.", "error");
@@ -231,18 +384,25 @@ function AdminTaskAssignments() {
     }
 
     setEditing(item);
+
     setEditForm({
       date: item.date,
       staff_id: String(item.staff_id),
       time_slot_id: String(item.time_slot_id),
     });
+
     setEditOpen(true);
   };
 
+  // Update assignment
   const handleUpdate = async () => {
     if (!editing) return;
 
-    if (!editForm.date || !editForm.staff_id || !editForm.time_slot_id) {
+    if (
+      !editForm.date ||
+      !editForm.staff_id ||
+      !editForm.time_slot_id
+    ) {
       showToast("Please fill all required fields.", "error");
       return;
     }
@@ -259,14 +419,19 @@ function AdminTaskAssignments() {
       showToast("Task assignment updated successfully.");
       setEditOpen(false);
       setEditing(null);
+
       await loadAssignments();
     } catch {
-      showToast("Could not update assignment. It may no longer be pending.", "error");
+      showToast(
+        "Could not update assignment. It may no longer be pending.",
+        "error",
+      );
     } finally {
       setSaving(false);
     }
   };
 
+  // Open delete confirmation
   const openDelete = (item: AssignmentRow) => {
     if (item.status !== "PENDING") {
       showToast("Only pending assignments can be deleted.", "error");
@@ -277,11 +442,13 @@ function AdminTaskAssignments() {
     setDeleteOpen(true);
   };
 
+  // Delete assignment
   const handleDelete = async () => {
     if (!deleting) return;
 
     try {
       await deleteTaskAssignment(deleting.id);
+
       showToast("Task assignment deleted successfully.");
       setDeleteOpen(false);
       setDeleting(null);
@@ -292,10 +459,14 @@ function AdminTaskAssignments() {
         await loadAssignments();
       }
     } catch {
-      showToast("Could not delete assignment. It may no longer be pending.", "error");
+      showToast(
+        "Could not delete assignment. It may no longer be pending.",
+        "error",
+      );
     }
   };
 
+  // Reset filters
   const resetFilters = () => {
     setDateFilter("");
     setStaffFilter("");
@@ -306,6 +477,7 @@ function AdminTaskAssignments() {
     setPage(1);
   };
 
+  // Table columns
   const columns: DataTableColumn<AssignmentRow>[] = [
     {
       key: "id",
@@ -356,6 +528,7 @@ function AdminTaskAssignments() {
 
   return (
     <div className="space-y-6">
+      {/* Page Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <div className="flex items-center gap-2">
@@ -364,27 +537,41 @@ function AdminTaskAssignments() {
               Task Assignments
             </h1>
           </div>
+
           <p className="mt-1 text-sm text-gray-500">
-            View, filter, edit and manage assigned tasks.
+            View, filter, create and manage assigned tasks.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void loadAssignments()}
-          disabled={loading}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
-        >
-          <RefreshCw size={16} />
-          Refresh
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={openCreate}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          >
+            <Plus size={16} />
+            Create Assignment
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void loadAssignments()}
+            disabled={loading}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
+          >
+            <RefreshCw size={16} />
+            Refresh
+          </button>
+        </div>
       </div>
 
+      {/* Filters */}
       <div className="grid grid-cols-1 gap-4 rounded-xl border bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
         <div>
           <label className="mb-1 block text-sm font-medium text-gray-700">
             Date
           </label>
+
           <input
             type="date"
             value={dateFilter}
@@ -400,6 +587,7 @@ function AdminTaskAssignments() {
           <label className="mb-1 block text-sm font-medium text-gray-700">
             Staff
           </label>
+
           <select
             value={staffFilter}
             onChange={(event) => {
@@ -409,6 +597,7 @@ function AdminTaskAssignments() {
             className="w-full rounded-md border px-3 py-2 text-sm"
           >
             <option value="">All Staff</option>
+
             {staffOptions.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
@@ -421,6 +610,7 @@ function AdminTaskAssignments() {
           <label className="mb-1 block text-sm font-medium text-gray-700">
             Location
           </label>
+
           <select
             value={locationFilter}
             onChange={(event) => {
@@ -430,6 +620,7 @@ function AdminTaskAssignments() {
             className="w-full rounded-md border px-3 py-2 text-sm"
           >
             <option value="">All Locations</option>
+
             {locationOptions.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
@@ -442,6 +633,7 @@ function AdminTaskAssignments() {
           <label className="mb-1 block text-sm font-medium text-gray-700">
             Time Slot
           </label>
+
           <select
             value={slotFilter}
             onChange={(event) => {
@@ -451,6 +643,7 @@ function AdminTaskAssignments() {
             className="w-full rounded-md border px-3 py-2 text-sm"
           >
             <option value="">All Slots</option>
+
             {slotOptions.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.label}
@@ -463,6 +656,7 @@ function AdminTaskAssignments() {
           <label className="mb-1 block text-sm font-medium text-gray-700">
             Status
           </label>
+
           <select
             value={statusFilter}
             onChange={(event) => {
@@ -489,6 +683,7 @@ function AdminTaskAssignments() {
         </div>
       </div>
 
+      {/* Assignments Table */}
       <DataTable
         columns={columns}
         data={filteredAssignments}
@@ -534,6 +729,198 @@ function AdminTaskAssignments() {
         )}
       />
 
+      {/* Create Assignment Modal */}
+      <Modal
+        isOpen={createOpen}
+        onClose={() => {
+          setCreateOpen(false);
+          setCreateForm(initialCreateForm);
+          setSubLocationOptions([]);
+        }}
+        title="Create Task Assignment"
+      >
+        <div className="space-y-4">
+          {/* Location */}
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Location *
+            </label>
+
+            <select
+              value={createForm.location_id}
+              onChange={(event) =>
+                void handleLocationChange(event.target.value)
+              }
+              className="w-full rounded-md border px-3 py-2 text-sm"
+            >
+              <option value="">Select Location</option>
+
+              {locationOptions.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Sub-location */}
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Sub-location *
+            </label>
+
+            <select
+              value={createForm.sub_location_id}
+              onChange={(event) =>
+                setCreateForm((current) => ({
+                  ...current,
+                  sub_location_id: event.target.value,
+                }))
+              }
+              disabled={
+                !createForm.location_id || subLocationsLoading
+              }
+              className="w-full rounded-md border px-3 py-2 text-sm disabled:bg-gray-100"
+            >
+              <option value="">
+                {subLocationsLoading
+                  ? "Loading sub-locations..."
+                  : "Select Sub-location"}
+              </option>
+
+              {subLocationOptions.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Time Slot */}
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Time Slot *
+            </label>
+
+            <select
+              value={createForm.time_slot_id}
+              onChange={(event) =>
+                setCreateForm((current) => ({
+                  ...current,
+                  time_slot_id: event.target.value,
+                }))
+              }
+              className="w-full rounded-md border px-3 py-2 text-sm"
+            >
+              <option value="">Select Time Slot</option>
+
+              {slotOptions.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Date */}
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Date *
+            </label>
+
+            <input
+              type="date"
+              value={createForm.date}
+              onChange={(event) =>
+                setCreateForm((current) => ({
+                  ...current,
+                  date: event.target.value,
+                }))
+              }
+              className="w-full rounded-md border px-3 py-2 text-sm"
+            />
+          </div>
+
+          {/* Staff */}
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Staff *
+            </label>
+
+            <select
+              value={createForm.staff_id}
+              onChange={(event) =>
+                setCreateForm((current) => ({
+                  ...current,
+                  staff_id: event.target.value,
+                }))
+              }
+              className="w-full rounded-md border px-3 py-2 text-sm"
+            >
+              <option value="">Select Staff</option>
+
+              {staffOptions.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Task Template */}
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Task Template *
+            </label>
+
+            <select
+              value={createForm.template_id}
+              onChange={(event) =>
+                setCreateForm((current) => ({
+                  ...current,
+                  template_id: event.target.value,
+                }))
+              }
+              className="w-full rounded-md border px-3 py-2 text-sm"
+            >
+              <option value="">Select Task Template</option>
+
+              {templateOptions.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Buttons */}
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                setCreateOpen(false);
+                setCreateForm(initialCreateForm);
+                setSubLocationOptions([]);
+              }}
+              disabled={creating}
+              className="rounded-md border px-4 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleCreate()}
+              disabled={creating || subLocationsLoading}
+              className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            >
+              {creating ? "Creating..." : "Create Assignment"}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Edit Assignment Modal */}
       <Modal
         isOpen={editOpen}
         onClose={() => {
@@ -547,6 +934,7 @@ function AdminTaskAssignments() {
             <label className="mb-1 block text-sm font-medium text-gray-700">
               Task Template
             </label>
+
             <input
               value={
                 editing
@@ -564,6 +952,7 @@ function AdminTaskAssignments() {
             <label className="mb-1 block text-sm font-medium text-gray-700">
               Date *
             </label>
+
             <input
               type="date"
               value={editForm.date}
@@ -581,6 +970,7 @@ function AdminTaskAssignments() {
             <label className="mb-1 block text-sm font-medium text-gray-700">
               Staff *
             </label>
+
             <select
               value={editForm.staff_id}
               onChange={(event) =>
@@ -592,6 +982,7 @@ function AdminTaskAssignments() {
               className="w-full rounded-md border px-3 py-2 text-sm"
             >
               <option value="">Select Staff</option>
+
               {staffOptions.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
@@ -604,6 +995,7 @@ function AdminTaskAssignments() {
             <label className="mb-1 block text-sm font-medium text-gray-700">
               Time Slot *
             </label>
+
             <select
               value={editForm.time_slot_id}
               onChange={(event) =>
@@ -615,6 +1007,7 @@ function AdminTaskAssignments() {
               className="w-full rounded-md border px-3 py-2 text-sm"
             >
               <option value="">Select Time Slot</option>
+
               {slotOptions.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.label}
@@ -644,6 +1037,7 @@ function AdminTaskAssignments() {
         </div>
       </Modal>
 
+      {/* Delete Confirmation */}
       <Confirm
         isOpen={deleteOpen}
         title="Delete Task Assignment"
