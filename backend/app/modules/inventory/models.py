@@ -19,3 +19,10 @@ class Inventory(Base):
     __tablename__ = "inventory"
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))
     quantity: Mapped[float] = mapped_column(Float, default=0.0)
+
+class InventoryTransaction(Base):
+    __tablename__ = "inventory_transactions"
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))
+    qty: Mapped[float] = mapped_column(Float)
+    type: Mapped[str] = mapped_column(String(20))
+    note: Mapped[str] = mapped_column(String(255), nullable=True)
