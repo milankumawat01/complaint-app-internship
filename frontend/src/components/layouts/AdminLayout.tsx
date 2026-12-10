@@ -18,6 +18,7 @@ import {
   Clock,
   MapPin,
   Tags,
+  ClipboardCheck,
 } from "lucide-react";
 
 type AdminLayoutProps = {
@@ -76,6 +77,11 @@ function AdminLayout({ children }: AdminLayoutProps) {
       icon: ClipboardList,
     },
     {
+      name: "Executions Review",
+      path: "/admin/executions",
+      icon: ClipboardCheck,
+    },
+    {
       name: "Locations",
       path: "/admin/locations",
       icon: MapPin,
@@ -117,7 +123,7 @@ function AdminLayout({ children }: AdminLayoutProps) {
           </button>
         </div>
 
-        <nav className="space-y-2 p-4">
+        <nav className="space-y-2 overflow-y-auto p-4">
           {menuItems.map((item) => {
             const Icon = item.icon;
 

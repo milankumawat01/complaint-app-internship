@@ -256,28 +256,47 @@ export const executionsHandlers = [
     return new HttpResponse(null, { status: 204 });
   }),
 
-  // Admin execution list
+    // Admin execution list
   http.get(`${BASE}/admin/task-executions`, ({ request }) => {
     const url = new URL(request.url);
+
     const status = url.searchParams.get("status");
     const staffId = url.searchParams.get("staff_id");
     const from = url.searchParams.get("from");
     const to = url.searchParams.get("to");
+    const search = url.searchParams.get("search")?.toLowerCase();
+    const minScore = url.searchParams.get("min_score");
+    const maxScore = url.searchParams.get("max_score");
 
     const filtered = executions.filter((item) => {
       const date = String(item.assignment.date ?? "");
+      const score = Number(
+        (item.ai as { score?: number } | null)?.score,
+      );
+
+      const template = String(
+        (item.assignment.template as { name?: string } | undefined)?.name ?? "",
+      ).toLowerCase();
+
+      const staffName = String(item.staff?.name ?? "").toLowerCase();
 
       return (
         (!status || item.status === status) &&
         (!staffId || item.staff?.id === Number(staffId)) &&
         (!from || date >= from) &&
-        (!to || date <= to)
+        (!to || date <= to) &&
+        (!search ||
+          String(item.id).includes(search) ||
+          template.includes(search) ||
+          staffName.includes(search)) &&
+        (!minScore || (Number.isFinite(score) && score >= Number(minScore))) &&
+        (!maxScore || (Number.isFinite(score) && score <= Number(maxScore)))
       );
     });
 
     return HttpResponse.json(pageResponse(filtered, request));
   }),
-
+  
   // Admin execution details
   http.get(`${BASE}/admin/task-executions/:id`, ({ params }) => {
     const item = executions.find(
