@@ -30,6 +30,7 @@ import AdminAuditLog from "@/pages/AdminAuditLog";
 import AdminLocations from "@/pages/AdminLocations";
 import AdminTimeSlots from "@/pages/AdminTimeSlots";
 import AdminUnits from "@/pages/AdminUnits";
+import AdminProducts from "@/pages/AdminProducts";
 import AdminLocationDetail from "@/pages/AdminLocationDetail";
 import AdminResetPassword from "@/pages/AdminResetPassword";
 import AdminComplaints from "@/pages/AdminComplaints";
@@ -533,6 +534,18 @@ function App() {
           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <AdminUnits />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Products - F41 */}
+      <Route
+        path="/admin/products"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminProducts />
             </AdminLayout>
           </ProtectedRoute>
         }

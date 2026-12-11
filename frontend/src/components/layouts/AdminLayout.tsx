@@ -20,6 +20,7 @@ import {
   Tags,
   ClipboardCheck,
   BookOpen,
+  Package,
 } from "lucide-react";
 
 type AdminLayoutProps = {
@@ -96,6 +97,11 @@ function AdminLayout({ children }: AdminLayoutProps) {
       name: "Time Slots",
       path: "/admin/time-slots",
       icon: Clock,
+    },
+    {
+      name: "Products",
+      path: "/admin/products",
+      icon: Package,
     },
     { name: "Audit Log", path: "/admin/audit-log", icon: Activity },
     { name: "Settings", path: "/admin/settings", icon: Settings },
