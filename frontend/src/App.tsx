@@ -31,6 +31,7 @@ import AdminLocations from "@/pages/AdminLocations";
 import AdminTimeSlots from "@/pages/AdminTimeSlots";
 import AdminUnits from "@/pages/AdminUnits";
 import AdminProducts from "@/pages/AdminProducts";
+import AdminProductDetail from "@/pages/AdminProductDetail";
 import AdminLocationDetail from "@/pages/AdminLocationDetail";
 import AdminResetPassword from "@/pages/AdminResetPassword";
 import AdminComplaints from "@/pages/AdminComplaints";
@@ -546,6 +547,18 @@ function App() {
           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <AdminProducts />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Product Detail + Ledger - F42 */}
+      <Route
+        path="/admin/products/:id"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminProductDetail />
             </AdminLayout>
           </ProtectedRoute>
         }

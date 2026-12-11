@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Package,
   Plus,
@@ -9,6 +10,7 @@ import {
   Search,
   ImagePlus,
   X,
+  Eye,
 } from "lucide-react";
 
 import Modal from "@/components/ui/modal";
@@ -55,7 +57,9 @@ function ProductImage({
 
   if (!src || imageError) {
     return (
-      <div className={`flex items-center justify-center bg-gray-100 text-gray-400 ${className}`}>
+      <div
+        className={`flex items-center justify-center bg-gray-100 text-gray-400 ${className}`}
+      >
         <Package className="h-6 w-6" />
       </div>
     );
@@ -441,6 +445,16 @@ export default function AdminProducts() {
 
                       <td className="px-5 py-4">
                         <div className="flex justify-end gap-2">
+                          {/* Product Details */}
+                          <Link
+                            to={`/admin/products/${product.id}`}
+                            title="View product details"
+                            className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 hover:text-blue-600"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Link>
+
+                          {/* Edit */}
                           <button
                             type="button"
                             onClick={() => openEditModal(product)}
@@ -450,6 +464,7 @@ export default function AdminProducts() {
                             <Pencil className="h-4 w-4" />
                           </button>
 
+                          {/* Delete */}
                           <button
                             type="button"
                             onClick={() => setDeleteTarget(product)}
@@ -514,6 +529,16 @@ export default function AdminProducts() {
                   </div>
 
                   <div className="flex justify-end gap-2">
+                    {/* Product Details */}
+                    <Link
+                      to={`/admin/products/${product.id}`}
+                      className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      Details
+                    </Link>
+
+                    {/* Edit */}
                     <button
                       type="button"
                       onClick={() => openEditModal(product)}
@@ -523,6 +548,7 @@ export default function AdminProducts() {
                       Edit
                     </button>
 
+                    {/* Delete */}
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(product)}
