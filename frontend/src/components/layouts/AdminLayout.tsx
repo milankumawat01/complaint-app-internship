@@ -19,6 +19,7 @@ import {
   MapPin,
   Tags,
   ClipboardCheck,
+  BookOpen,
 } from "lucide-react";
 
 type AdminLayoutProps = {
@@ -82,6 +83,11 @@ function AdminLayout({ children }: AdminLayoutProps) {
       icon: ClipboardCheck,
     },
     {
+      name: "AI Rule Book",
+      path: "/admin/ai-rule-book",
+      icon: BookOpen,
+    },
+    {
       name: "Locations",
       path: "/admin/locations",
       icon: MapPin,
@@ -107,11 +113,12 @@ function AdminLayout({ children }: AdminLayoutProps) {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-white transition-transform duration-300 md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-64 flex-col overflow-hidden bg-slate-900 text-white transition-transform duration-300 md:translate-x-0 ${
           drawerOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-slate-700 px-6">
+        {/* Sidebar Header */}
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-700 px-6">
           <h2 className="text-xl font-bold">Complaint System</h2>
 
           <button
@@ -123,7 +130,8 @@ function AdminLayout({ children }: AdminLayoutProps) {
           </button>
         </div>
 
-        <nav className="space-y-2 overflow-y-auto p-4">
+        {/* Scrollable Navigation */}
+        <nav className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-4">
           {menuItems.map((item) => {
             const Icon = item.icon;
 
@@ -141,7 +149,7 @@ function AdminLayout({ children }: AdminLayoutProps) {
                   }`
                 }
               >
-                <Icon size={20} />
+                <Icon size={20} className="shrink-0" />
                 <span>{item.name}</span>
               </NavLink>
             );

@@ -37,6 +37,7 @@ import AdminTaskTemplates from "@/pages/AdminTaskTemplates";
 import AdminTaskAssignments from "@/pages/AdminTaskAssignments";
 import AdminExecutions from "@/pages/AdminExecutions";
 import AdminExecutionDetail from "@/pages/AdminExecutionDetail";
+import AdminAiRuleBook from "@/pages/AdminAiRuleBook";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminLayout from "@/components/layouts/AdminLayout";
@@ -424,6 +425,18 @@ function App() {
           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <AdminExecutionDetail />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* AI Rule Book - F39 */}
+      <Route
+        path="/admin/ai-rule-book"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminAiRuleBook />
             </AdminLayout>
           </ProtectedRoute>
         }
