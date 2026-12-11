@@ -60,7 +60,7 @@ const products: Product[] = [
     min_stock: 10,
     stock: 18,
     is_low: false,
-    image_url: "/api/v1/files/p8.webp",
+    image_url: null,
     is_active: true,
   },
 ];
@@ -334,23 +334,62 @@ export const inventoryHandlers = [
   }),
 
   // 105. Upload product image
-  http.post(`${BASE}/admin/products/:id/image`, async ({ params, request }) => {
-    const product = products.find(
-      (item) => item.id === Number(params.id),
-    );
-
-    if (!product) {
-      return HttpResponse.json(
-        { detail: "Product not found" },
-        { status: 404 },
+  http.post(
+    `${BASE}/admin/products/:id/image`,
+    async ({ params, request }) => {
+      const product = products.find(
+        (item) => item.id === Number(params.id),
       );
-    }
 
-    await request.formData();
-    product.image_url = `/api/v1/files/product-${product.id}.webp`;
+      if (!product) {
+        return HttpResponse.json(
+          { detail: "Product not found" },
+          { status: 404 },
+        );
+      }
 
-    return HttpResponse.json(product);
-  }),
+      const formData = await request.formData();
+      const file = formData.get("file");
+
+      if (!(file instanceof File)) {
+        return HttpResponse.json(
+          { detail: "Image file is required" },
+          { status: 400 },
+        );
+      }
+
+      if (!file.type.startsWith("image/")) {
+        return HttpResponse.json(
+          { detail: "Please upload a valid image" },
+          { status: 400 },
+        );
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        return HttpResponse.json(
+          { detail: "Image size must be 5 MB or less" },
+          { status: 400 },
+        );
+      }
+
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = "";
+      const chunkSize = 0x8000;
+
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode(
+          ...bytes.subarray(i, i + chunkSize),
+        );
+      }
+
+      const base64 = btoa(binary);
+
+      // Store actual uploaded image as a data URL.
+      product.image_url = `data:${file.type};base64,${base64}`;
+
+      return HttpResponse.json(product);
+    },
+  ),
 
   // 106. Get inventory products
   http.get(`${BASE}/admin/inventory`, ({ request }) =>
@@ -358,14 +397,17 @@ export const inventoryHandlers = [
   ),
 
   // 107. Get product transactions
-  http.get(`${BASE}/admin/inventory/:product_id/transactions`, ({ params, request }) => {
-    const productId = Number(params.product_id);
-    const filtered = ledgerRows.filter(
-      (row) => row.product.id === productId,
-    );
+  http.get(
+    `${BASE}/admin/inventory/:product_id/transactions`,
+    ({ params, request }) => {
+      const productId = Number(params.product_id);
+      const filtered = ledgerRows.filter(
+        (row) => row.product.id === productId,
+      );
 
-    return HttpResponse.json(pageResponse(filtered, request));
-  }),
+      return HttpResponse.json(pageResponse(filtered, request));
+    },
+  ),
 
   // 108. Add stock
   http.post(`${BASE}/admin/inventory/add-stock`, async ({ request }) => {
@@ -521,93 +563,100 @@ export const inventoryHandlers = [
   }),
 
   // 117. Reject material request
-  http.post(`${BASE}/admin/material-requests/:id/reject`, async ({ params, request }) => {
-    const body = (await request.json()) as {
-      reject_reason_id?: number;
-      custom_reason?: string;
-    };
+  http.post(
+    `${BASE}/admin/material-requests/:id/reject`,
+    async ({ params, request }) => {
+      const body = (await request.json()) as {
+        reject_reason_id?: number;
+        custom_reason?: string;
+      };
 
-    const item = materialRequests.find(
-      (entry) => entry.id === Number(params.id),
-    );
-
-    if (!item) {
-      return HttpResponse.json(
-        { detail: "Request not found" },
-        { status: 404 },
+      const item = materialRequests.find(
+        (entry) => entry.id === Number(params.id),
       );
-    }
 
-    if (item.status !== "PENDING" && item.status !== "ACCEPTED") {
-      return HttpResponse.json(
-        { detail: "Request cannot be rejected" },
-        { status: 409 },
+      if (!item) {
+        return HttpResponse.json(
+          { detail: "Request not found" },
+          { status: 404 },
+        );
+      }
+
+      if (item.status !== "PENDING" && item.status !== "ACCEPTED") {
+        return HttpResponse.json(
+          { detail: "Request cannot be rejected" },
+          { status: 409 },
+        );
+      }
+
+      const reason = rejectReasons.find(
+        (entry) => entry.id === body.reject_reason_id,
       );
-    }
 
-    const reason = rejectReasons.find(
-      (entry) => entry.id === body.reject_reason_id,
-    );
+      item.status = "REJECTED";
+      item.reject_reason =
+        body.custom_reason ?? reason?.reason ?? "Out of stock";
+      item.updated_at = new Date().toISOString();
 
-    item.status = "REJECTED";
-    item.reject_reason = body.custom_reason ?? reason?.reason ?? "Out of stock";
-    item.updated_at = new Date().toISOString();
-
-    return HttpResponse.json(item);
-  }),
+      return HttpResponse.json(item);
+    },
+  ),
 
   // 118. Issue material request
-  http.post(`${BASE}/admin/material-requests/:id/issue`, async ({ params, request }) => {
-    const body = (await request.json()) as { issued_qty: number };
+  http.post(
+    `${BASE}/admin/material-requests/:id/issue`,
+    async ({ params, request }) => {
+      const body = (await request.json()) as { issued_qty: number };
 
-    const item = materialRequests.find(
-      (entry) => entry.id === Number(params.id),
-    );
-
-    if (!item) {
-      return HttpResponse.json(
-        { detail: "Request not found" },
-        { status: 404 },
+      const item = materialRequests.find(
+        (entry) => entry.id === Number(params.id),
       );
-    }
 
-    if (item.status !== "ACCEPTED") {
-      return HttpResponse.json(
-        { detail: "Request must be accepted first" },
-        { status: 409 },
+      if (!item) {
+        return HttpResponse.json(
+          { detail: "Request not found" },
+          { status: 404 },
+        );
+      }
+
+      if (item.status !== "ACCEPTED") {
+        return HttpResponse.json(
+          { detail: "Request must be accepted first" },
+          { status: 409 },
+        );
+      }
+
+      const product = products.find(
+        (entry) => entry.id === item.product.id,
       );
-    }
 
-    const product = products.find(
-      (entry) => entry.id === item.product.id,
-    );
+      if (!product) {
+        return HttpResponse.json(
+          { detail: "Product not found" },
+          { status: 404 },
+        );
+      }
 
-    if (!product) {
-      return HttpResponse.json(
-        { detail: "Product not found" },
-        { status: 404 },
-      );
-    }
+      if (body.issued_qty <= 0 || body.issued_qty > product.stock) {
+        return HttpResponse.json(
+          { detail: "Invalid issued quantity" },
+          { status: 409 },
+        );
+      }
 
-    if (body.issued_qty <= 0 || body.issued_qty > product.stock) {
-      return HttpResponse.json(
-        { detail: "Invalid issued quantity" },
-        { status: 409 },
-      );
-    }
+      product.stock -= body.issued_qty;
+      updateLowStock(product);
 
-    product.stock -= body.issued_qty;
-    updateLowStock(product);
+      item.issued_qty = body.issued_qty;
+      item.status = "ISSUED";
+      item.admin = { id: 1, name: "Ravi Admin", role: "admin" };
+      item.updated_at = new Date().toISOString();
 
-    item.issued_qty = body.issued_qty;
-    item.status = "ISSUED";
-    item.admin = { id: 1, name: "Ravi Admin", role: "admin" };
-    item.updated_at = new Date().toISOString();
+      addLedgerRow(product, -body.issued_qty, "ISSUE");
 
-    addLedgerRow(product, -body.issued_qty, "ISSUE");
-
-    return HttpResponse.json(item);
-  }),
+      return HttpResponse.json(item);
+    },
+  ),
 
   // 119. Get products for staff material requests
   http.get(`${BASE}/staff/material-requests/products`, () =>
