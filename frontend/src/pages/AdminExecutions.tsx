@@ -6,12 +6,14 @@ import {
   RefreshCw,
   Image as ImageIcon,
   Eye,
+  ClipboardList,
 } from "lucide-react";
 
 import {
   getTaskExecutions,
   type ExecutionFilters,
 } from "@/services/executions.service";
+
 import type { TaskExecution } from "@/types/execution.types";
 import ErrorState from "@/components/ErrorState";
 
@@ -41,7 +43,11 @@ const getStatusStyle = (status: string) => {
 const formatDate = (date?: string) => {
   if (!date) return "—";
 
-  return new Date(date).toLocaleDateString("en-IN", {
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) return "—";
+
+  return parsedDate.toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -72,6 +78,33 @@ function PhotoThumbnail({
       onError={() => setFailed(true)}
       className="h-12 w-14 rounded-lg border object-cover"
     />
+  );
+}
+
+function ExecutionPhotos({
+  images,
+}: {
+  images: TaskExecution["images"];
+}) {
+  const before = images.find((image) => image.type === "BEFORE");
+  const after = images.find((image) => image.type === "AFTER");
+
+  return (
+    <div className="flex items-center gap-2">
+      <div>
+        <PhotoThumbnail url={before?.url} label="Before" />
+        <p className="mt-1 text-center text-[10px] text-gray-500">
+          Before
+        </p>
+      </div>
+
+      <div>
+        <PhotoThumbnail url={after?.url} label="After" />
+        <p className="mt-1 text-center text-[10px] text-gray-500">
+          After
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -120,7 +153,7 @@ export default function AdminExecutions() {
   }, [search, status, from, to, minScore, maxScore, page]);
 
   useEffect(() => {
-    loadExecutions();
+    void loadExecutions();
   }, [loadExecutions]);
 
   const clearFilters = () => {
@@ -144,38 +177,72 @@ export default function AdminExecutions() {
       )
     : 0;
 
+  const reviewCount = items.filter(
+    (item) => item.status === "REVIEW",
+  ).length;
+
+  const scoreRangeInvalid =
+    minScore !== "" &&
+    maxScore !== "" &&
+    Number(minScore) > Number(maxScore);
+
+  const dateRangeInvalid = from !== "" && to !== "" && from > to;
+
+  const hasFilters = Boolean(
+    search || status || from || to || minScore || maxScore,
+  );
+
+  const openDetails = (id: number) => {
+    navigate(`/admin/executions/${id}`);
+  };
+
   return (
-    <div className="w-full max-w-none space-y-6 p-4 md:p-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div className="w-full max-w-none space-y-5 p-4 sm:space-y-6 sm:p-6">
+      {/* Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
             Executions Review
           </h1>
+
           <p className="mt-1 text-sm text-gray-500">
             Review task execution photos and AI scores.
           </p>
         </div>
 
         <button
-          onClick={loadExecutions}
+          type="button"
+          onClick={() => void loadExecutions()}
           disabled={loading}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         >
-          <RefreshCw size={16} />
+          <RefreshCw
+            size={16}
+            className={loading ? "animate-spin" : ""}
+          />
           Refresh
         </button>
       </div>
 
+      {/* Statistics */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-xl border bg-white p-4">
-          <p className="text-sm text-gray-500">Total Executions</p>
-          <p className="mt-2 text-2xl font-bold">{total}</p>
+          <p className="text-sm text-gray-500">
+            Total Executions
+          </p>
+
+          <p className="mt-2 text-2xl font-bold text-gray-900">
+            {loading ? "—" : total}
+          </p>
         </div>
 
         <div className="rounded-xl border bg-white p-4">
-          <p className="text-sm text-gray-500">Needs Review</p>
+          <p className="text-sm text-gray-500">
+            Needs Review (current page)
+          </p>
+
           <p className="mt-2 text-2xl font-bold text-amber-600">
-            {items.filter((item) => item.status === "REVIEW").length}
+            {loading ? "—" : reviewCount}
           </p>
         </div>
 
@@ -183,12 +250,16 @@ export default function AdminExecutions() {
           <p className="text-sm text-gray-500">
             Average AI Score (current page)
           </p>
-          <p className="mt-2 text-2xl font-bold">{averageScore}%</p>
+
+          <p className="mt-2 text-2xl font-bold text-gray-900">
+            {loading ? "—" : `${averageScore}%`}
+          </p>
         </div>
       </div>
 
-      <div className="rounded-xl border bg-white p-4">
-        <div className="mb-4 flex items-center gap-2 font-semibold">
+      {/* Filters */}
+      <div className="rounded-xl border bg-white p-4 sm:p-5">
+        <div className="mb-4 flex items-center gap-2 font-semibold text-gray-900">
           <Search size={18} />
           Filters
         </div>
@@ -201,7 +272,8 @@ export default function AdminExecutions() {
               setPage(1);
             }}
             placeholder="Search ID, task or staff..."
-            className="rounded-lg border px-3 py-2 text-sm outline-none focus:border-blue-500"
+            aria-label="Search executions"
+            className="min-w-0 rounded-lg border px-3 py-2.5 text-sm outline-none focus:border-blue-500"
           />
 
           <select
@@ -210,7 +282,8 @@ export default function AdminExecutions() {
               setStatus(event.target.value);
               setPage(1);
             }}
-            className="rounded-lg border px-3 py-2 text-sm"
+            aria-label="Filter by status"
+            className="min-w-0 rounded-lg border px-3 py-2.5 text-sm outline-none focus:border-blue-500"
           >
             <option value="">All statuses</option>
             <option value="PENDING">Pending</option>
@@ -223,23 +296,25 @@ export default function AdminExecutions() {
           <input
             type="date"
             value={from}
+            max={to || undefined}
             onChange={(event) => {
               setFrom(event.target.value);
               setPage(1);
             }}
-            className="rounded-lg border px-3 py-2 text-sm"
             aria-label="From date"
+            className="min-w-0 rounded-lg border px-3 py-2.5 text-sm outline-none focus:border-blue-500"
           />
 
           <input
             type="date"
             value={to}
+            min={from || undefined}
             onChange={(event) => {
               setTo(event.target.value);
               setPage(1);
             }}
-            className="rounded-lg border px-3 py-2 text-sm"
             aria-label="To date"
+            className="min-w-0 rounded-lg border px-3 py-2.5 text-sm outline-none focus:border-blue-500"
           />
 
           <input
@@ -252,7 +327,8 @@ export default function AdminExecutions() {
               setPage(1);
             }}
             placeholder="Minimum AI score"
-            className="rounded-lg border px-3 py-2 text-sm"
+            aria-label="Minimum AI score"
+            className="min-w-0 rounded-lg border px-3 py-2.5 text-sm outline-none focus:border-blue-500"
           />
 
           <input
@@ -265,69 +341,97 @@ export default function AdminExecutions() {
               setPage(1);
             }}
             placeholder="Maximum AI score"
-            className="rounded-lg border px-3 py-2 text-sm"
+            aria-label="Maximum AI score"
+            className="min-w-0 rounded-lg border px-3 py-2.5 text-sm outline-none focus:border-blue-500"
           />
 
           <button
+            type="button"
             onClick={clearFilters}
-            className="rounded-lg border px-3 py-2 text-sm font-medium hover:bg-gray-50"
+            disabled={!hasFilters}
+            className="rounded-lg border px-3 py-2.5 text-sm font-medium transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Clear Filters
           </button>
         </div>
+
+        {scoreRangeInvalid && (
+          <p className="mt-3 text-sm text-red-600">
+            Minimum score cannot be greater than maximum score.
+          </p>
+        )}
+
+        {dateRangeInvalid && (
+          <p className="mt-3 text-sm text-red-600">
+            From date cannot be later than To date.
+          </p>
+        )}
       </div>
 
+      {/* Error */}
       {error ? (
-        <ErrorState onRetry={loadExecutions} />
+        <div className="rounded-xl border bg-white p-6">
+          <ErrorState onRetry={() => void loadExecutions()} />
+        </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border bg-white">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1100px] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500">
-                <tr>
-                  <th className="px-4 py-3">Execution</th>
-                  <th className="px-4 py-3">Task</th>
-                  <th className="px-4 py-3">Staff</th>
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3">Before / After</th>
-                  <th className="px-4 py-3">AI Score</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="sticky right-0 z-10 bg-gray-50 px-4 py-3">
-                    Action
-                  </th>
-                </tr>
-              </thead>
-
-              <tbody className="divide-y">
-                {loading ? (
+        <>
+          {/* Desktop Table */}
+          <div className="hidden overflow-hidden rounded-xl border bg-white md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[1100px] text-left text-sm">
+                <thead className="bg-gray-50 text-xs uppercase text-gray-500">
                   <tr>
-                    <td
-                      colSpan={8}
-                      className="px-4 py-12 text-center text-gray-500"
-                    >
-                      Loading executions...
-                    </td>
+                    <th className="px-4 py-3">Execution</th>
+                    <th className="px-4 py-3">Task</th>
+                    <th className="px-4 py-3">Staff</th>
+                    <th className="px-4 py-3">Date</th>
+                    <th className="px-4 py-3">Before / After</th>
+                    <th className="px-4 py-3">AI Score</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="sticky right-0 z-10 bg-gray-50 px-4 py-3">
+                      Action
+                    </th>
                   </tr>
-                ) : items.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={8}
-                      className="px-4 py-12 text-center text-gray-500"
-                    >
-                      No executions found.
-                    </td>
-                  </tr>
-                ) : (
-                  items.map((item) => {
-                    const before = item.images.find(
-                      (image) => image.type === "BEFORE",
-                    );
-                    const after = item.images.find(
-                      (image) => image.type === "AFTER",
-                    );
+                </thead>
 
-                    return (
-                      <tr key={item.id} className="hover:bg-gray-50">
+                <tbody className="divide-y">
+                  {loading ? (
+                    <tr>
+                      <td
+                        colSpan={8}
+                        className="px-4 py-12 text-center text-gray-500"
+                      >
+                        <RefreshCw
+                          size={20}
+                          className="mx-auto mb-2 animate-spin text-blue-600"
+                        />
+                        Loading executions...
+                      </td>
+                    </tr>
+                  ) : items.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={8}
+                        className="px-4 py-12 text-center text-gray-500"
+                      >
+                        <ClipboardList
+                          size={30}
+                          className="mx-auto mb-2 text-gray-400"
+                        />
+                        <p className="font-medium text-gray-700">
+                          No executions found
+                        </p>
+                        <p className="mt-1 text-xs">
+                          Try changing or clearing your filters.
+                        </p>
+                      </td>
+                    </tr>
+                  ) : (
+                    items.map((item) => (
+                      <tr
+                        key={item.id}
+                        className="transition hover:bg-gray-50"
+                      >
                         <td className="px-4 py-3 font-semibold">
                           #{item.id}
                         </td>
@@ -345,27 +449,7 @@ export default function AdminExecutions() {
                         </td>
 
                         <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            <div>
-                              <PhotoThumbnail
-                                url={before?.url}
-                                label="Before"
-                              />
-                              <p className="mt-1 text-center text-[10px] text-gray-500">
-                                Before
-                              </p>
-                            </div>
-
-                            <div>
-                              <PhotoThumbnail
-                                url={after?.url}
-                                label="After"
-                              />
-                              <p className="mt-1 text-center text-[10px] text-gray-500">
-                                After
-                              </p>
-                            </div>
-                          </div>
+                          <ExecutionPhotos images={item.images} />
                         </td>
 
                         <td className="px-4 py-3">
@@ -392,9 +476,8 @@ export default function AdminExecutions() {
 
                         <td className="sticky right-0 z-10 whitespace-nowrap bg-white px-4 py-3">
                           <button
-                            onClick={() =>
-                              navigate(`/admin/executions/${item.id}`)
-                            }
+                            type="button"
+                            onClick={() => openDetails(item.id)}
                             className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
                           >
                             <Eye size={15} />
@@ -402,42 +485,149 @@ export default function AdminExecutions() {
                           </button>
                         </td>
                       </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
 
-          <div className="flex flex-col gap-3 border-t px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-gray-500">
-              Showing {items.length ? (page - 1) * PAGE_SIZE + 1 : 0}–
+          {/* Mobile Cards */}
+          <div className="space-y-3 md:hidden">
+            {loading ? (
+              <div className="flex flex-col items-center justify-center rounded-xl border bg-white py-12 text-gray-500">
+                <RefreshCw
+                  size={22}
+                  className="mb-3 animate-spin text-blue-600"
+                />
+                <p className="text-sm">Loading executions...</p>
+              </div>
+            ) : items.length === 0 ? (
+              <div className="flex flex-col items-center justify-center rounded-xl border bg-white py-12 text-center">
+                <ClipboardList
+                  size={34}
+                  className="mb-3 text-gray-400"
+                />
+                <p className="font-medium text-gray-700">
+                  No executions found
+                </p>
+                <p className="mt-1 text-sm text-gray-500">
+                  Try changing or clearing your filters.
+                </p>
+              </div>
+            ) : (
+              items.map((item) => (
+                <div
+                  key={item.id}
+                  className="rounded-xl border bg-white p-4 shadow-sm"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-gray-900">
+                        Execution #{item.id}
+                      </p>
+                      <p className="mt-1 text-sm text-gray-500">
+                        {formatDate(item.assignment.date)}
+                      </p>
+                    </div>
+
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(item.status)}`}
+                    >
+                      {item.status.replace("_", " ")}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 space-y-3 text-sm">
+                    <div>
+                      <p className="text-xs text-gray-500">Task</p>
+                      <p className="mt-1 font-medium text-gray-900">
+                        {item.assignment.template?.name ?? "Task"}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-gray-500">Staff</p>
+                      <p className="mt-1 font-medium text-gray-900">
+                        {item.staff?.name ?? "—"}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="mb-2 text-xs text-gray-500">
+                        Before / After Photos
+                      </p>
+                      <ExecutionPhotos images={item.images} />
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-gray-500">
+                        AI Score
+                      </p>
+
+                      <div className="mt-1">
+                        {item.ai?.score != null ? (
+                          <span
+                            className={`rounded-full px-3 py-1 text-xs font-semibold ${getScoreStyle(item.ai.score)}`}
+                          >
+                            {item.ai.score}%
+                          </span>
+                        ) : (
+                          <span className="text-sm text-gray-400">
+                            Not scored
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => openDetails(item.id)}
+                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2.5 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"
+                  >
+                    <Eye size={16} />
+                    View Details
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Pagination */}
+          <div className="flex flex-col gap-3 rounded-xl border bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-center text-sm text-gray-500 sm:text-left">
+              Showing{" "}
+              {items.length ? (page - 1) * PAGE_SIZE + 1 : 0}
+              {"–"}
               {Math.min(page * PAGE_SIZE, total)} of {total}
             </p>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-center gap-2">
               <button
+                type="button"
                 disabled={page <= 1 || loading}
                 onClick={() => setPage((current) => current - 1)}
-                className="rounded-lg border px-3 py-1.5 text-sm disabled:opacity-40"
+                className="rounded-lg border px-3 py-2 text-sm transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Previous
               </button>
 
-              <span className="text-sm text-gray-600">
+              <span className="whitespace-nowrap text-sm text-gray-600">
                 Page {page} of {totalPages}
               </span>
 
               <button
+                type="button"
                 disabled={page >= totalPages || loading}
                 onClick={() => setPage((current) => current + 1)}
-                className="rounded-lg border px-3 py-1.5 text-sm disabled:opacity-40"
+                className="rounded-lg border px-3 py-2 text-sm transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Next
               </button>
             </div>
           </div>
-        </div>
+        </>
       )}
     </div>
   );

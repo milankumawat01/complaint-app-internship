@@ -76,9 +76,9 @@ function InfoCard({
   value: string;
 }) {
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4">
+    <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-4">
       <div className="mb-2 flex items-center gap-2 text-gray-500">
-        <Icon size={17} />
+        <Icon size={17} className="shrink-0" />
         <span className="text-sm">{label}</span>
       </div>
 
@@ -96,58 +96,66 @@ function PhotoCard({
   title: string;
   image?: TaskImage;
 }) {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  const showImage = Boolean(image?.url) && !imageFailed;
+
   return (
-    <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+    <div className="min-w-0 overflow-hidden rounded-xl border border-gray-200 bg-white">
       <div className="border-b border-gray-200 px-4 py-3">
         <h3 className="font-semibold text-gray-900">{title}</h3>
       </div>
 
-      {image ? (
-        <>
-          <img
-            src={image.url}
-            alt={title}
-            className="h-72 w-full bg-gray-100 object-cover"
-            onError={(event) => {
-              event.currentTarget.style.display = "none";
-            }}
-          />
-
-          <div className="space-y-2 p-4 text-sm text-gray-600">
-            <p>
-              <span className="font-medium text-gray-800">
-                Uploaded:
-              </span>{" "}
-              {formatDate(image.created_at ?? null)}
-            </p>
-
-            <p>
-              <span className="font-medium text-gray-800">
-                Latitude:
-              </span>{" "}
-              {image.latitude}
-            </p>
-
-            <p>
-              <span className="font-medium text-gray-800">
-                Longitude:
-              </span>{" "}
-              {image.longitude}
-            </p>
-
-            <p>
-              <span className="font-medium text-gray-800">
-                Distance:
-              </span>{" "}
-              {image.distance_m} m
-            </p>
-          </div>
-        </>
+      {showImage && image ? (
+        <img
+          src={image.url}
+          alt={title}
+          loading="lazy"
+          className="h-56 w-full bg-gray-100 object-contain sm:h-72"
+          onError={() => setImageFailed(true)}
+        />
       ) : (
-        <div className="flex h-72 flex-col items-center justify-center gap-2 bg-gray-50 text-gray-400">
+        <div className="flex h-56 flex-col items-center justify-center gap-2 bg-gray-50 px-4 text-center text-gray-400 sm:h-72">
           <ImageIcon size={36} />
+
           <p className="text-sm">
-            No {title.toLowerCase()} image available
+            {image
+              ? "Unable to load image."
+              : `No ${title.toLowerCase()} available.`}
+          </p>
+        </div>
+      )}
+
+      {image && (
+        <div className="space-y-2 border-t border-gray-100 p-4 text-sm text-gray-600">
+          <p className="break-words">
+            <span className="font-medium text-gray-800">
+              Uploaded:
+            </span>{" "}
+            {formatDate(image.created_at ?? null)}
+          </p>
+
+          <p className="break-words">
+            <span className="font-medium text-gray-800">
+              Latitude:
+            </span>{" "}
+            {image.latitude ?? "N/A"}
+          </p>
+
+          <p className="break-words">
+            <span className="font-medium text-gray-800">
+              Longitude:
+            </span>{" "}
+            {image.longitude ?? "N/A"}
+          </p>
+
+          <p className="break-words">
+            <span className="font-medium text-gray-800">
+              Distance:
+            </span>{" "}
+            {image.distance_m != null
+              ? `${image.distance_m} m`
+              : "N/A"}
           </p>
         </div>
       )}
@@ -162,21 +170,25 @@ export default function AdminExecutionDetail() {
   const [execution, setExecution] = useState<TaskExecution | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   const [actionType, setActionType] = useState<ActionType>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [reason, setReason] = useState("");
+
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     message: string;
   } | null>(null);
 
+  // Load execution details
   useEffect(() => {
     let isMounted = true;
 
     const loadExecution = async () => {
-      if (!id || Number.isNaN(Number(id))) {
+      if (!id || !/^\d+$/.test(id) || Number(id) <= 0) {
         setError("Invalid execution ID.");
+        setExecution(null);
         setLoading(false);
         return;
       }
@@ -194,7 +206,10 @@ export default function AdminExecutionDetail() {
         console.error("Failed to load execution:", err);
 
         if (isMounted) {
-          setError("Unable to load execution details. Please try again.");
+          setExecution(null);
+          setError(
+            "Unable to load execution details. Please try again.",
+          );
         }
       } finally {
         if (isMounted) {
@@ -208,7 +223,7 @@ export default function AdminExecutionDetail() {
     return () => {
       isMounted = false;
     };
-  }, [id]);
+  }, [id, reloadKey]);
 
   const closeActionDialog = () => {
     if (actionLoading) return;
@@ -217,8 +232,9 @@ export default function AdminExecutionDetail() {
     setReason("");
   };
 
+  // Approve, reject and rescore actions
   const handleAction = async () => {
-    if (!execution) return;
+    if (!execution || !actionType || actionLoading) return;
 
     if (actionType === "reject" && !reason.trim()) {
       setFeedback({
@@ -241,10 +257,8 @@ export default function AdminExecutionDetail() {
           execution.id,
           reason.trim(),
         );
-      } else if (actionType === "rescore") {
-        updatedExecution = await rescoreTaskExecution(execution.id);
       } else {
-        return;
+        updatedExecution = await rescoreTaskExecution(execution.id);
       }
 
       setExecution(updatedExecution);
@@ -275,32 +289,52 @@ export default function AdminExecutionDetail() {
     }
   };
 
+  // Loading state
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
+      <div className="flex min-h-[60vh] w-full items-center justify-center p-4">
         <div className="flex items-center gap-3 text-gray-600">
-          <Loader2 className="animate-spin" size={24} />
-          <span>Loading execution details...</span>
+          <Loader2
+            className="animate-spin text-blue-600"
+            size={24}
+          />
+          <span className="text-sm sm:text-base">
+            Loading execution details...
+          </span>
         </div>
       </div>
     );
   }
 
+  // Error and not found state
   if (error || !execution) {
     return (
       <div className="w-full space-y-5 p-4 md:p-6">
         <button
           onClick={() => navigate("/admin/executions")}
-          className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-900"
+          className="inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-900"
         >
           <ArrowLeft size={18} />
           Back to Executions
         </button>
 
-        <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-5 text-red-700">
-          <AlertCircle size={22} />
-          <p>{error || "Execution not found."}</p>
+        <div className="flex flex-col gap-4 rounded-xl border border-red-200 bg-red-50 p-4 text-red-700 sm:flex-row sm:items-center sm:p-5">
+          <AlertCircle size={24} className="shrink-0" />
+
+          <p className="text-sm sm:text-base">
+            {error || "Execution not found."}
+          </p>
         </div>
+
+        {error && error !== "Invalid execution ID." && (
+          <button
+            onClick={() => setReloadKey((previous) => previous + 1)}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto"
+          >
+            <RefreshCw size={16} />
+            Retry
+          </button>
+        )}
       </div>
     );
   }
@@ -323,16 +357,16 @@ export default function AdminExecutionDetail() {
     <div className="w-full space-y-6 p-4 md:p-6">
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
+        <div className="min-w-0">
           <button
             onClick={() => navigate("/admin/executions")}
-            className="mb-3 flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-gray-900"
+            className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-gray-900"
           >
             <ArrowLeft size={18} />
             Back to Executions
           </button>
 
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">
             Execution Details
           </h1>
 
@@ -353,23 +387,26 @@ export default function AdminExecutionDetail() {
       {/* Feedback */}
       {feedback && (
         <div
-          className={`flex items-center gap-3 rounded-xl border p-4 ${
+          role="alert"
+          className={`flex items-start gap-3 rounded-xl border p-4 ${
             feedback.type === "success"
               ? "border-green-200 bg-green-50 text-green-700"
               : "border-red-200 bg-red-50 text-red-700"
           }`}
         >
           {feedback.type === "success" ? (
-            <CheckCircle2 size={20} />
+            <CheckCircle2 size={20} className="shrink-0" />
           ) : (
-            <AlertCircle size={20} />
+            <AlertCircle size={20} className="shrink-0" />
           )}
 
-          <p className="text-sm font-medium">{feedback.message}</p>
+          <p className="min-w-0 flex-1 text-sm font-medium">
+            {feedback.message}
+          </p>
 
           <button
             onClick={() => setFeedback(null)}
-            className="ml-auto"
+            className="shrink-0 rounded p-1 hover:bg-black/5"
             aria-label="Dismiss message"
           >
             <X size={18} />
@@ -378,22 +415,23 @@ export default function AdminExecutionDetail() {
       )}
 
       {/* Execution Actions */}
-      <section className="rounded-xl border border-gray-200 bg-white p-5">
+      <section className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5">
         <div className="mb-4">
           <h2 className="text-lg font-semibold text-gray-900">
             Review Actions
           </h2>
+
           <p className="mt-1 text-sm text-gray-500">
             Review the execution and take the appropriate action.
           </p>
         </div>
 
         {canReview ? (
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <button
               onClick={() => setActionType("approve")}
               disabled={actionLoading}
-              className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
               <Check size={17} />
               Approve Execution
@@ -402,7 +440,7 @@ export default function AdminExecutionDetail() {
             <button
               onClick={() => setActionType("reject")}
               disabled={actionLoading}
-              className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
               <X size={17} />
               Reject Execution
@@ -411,14 +449,14 @@ export default function AdminExecutionDetail() {
             <button
               onClick={() => setActionType("rescore")}
               disabled={actionLoading}
-              className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
               <RefreshCw size={17} />
               Rescore AI
             </button>
           </div>
         ) : (
-          <p className="rounded-lg bg-gray-50 p-4 text-sm text-gray-600">
+          <p className="rounded-lg bg-gray-50 p-4 text-sm leading-6 text-gray-600">
             No review actions are available for this execution in its current
             status.
           </p>
@@ -428,7 +466,8 @@ export default function AdminExecutionDetail() {
       {/* Assignment Information */}
       <section className="space-y-4">
         <div className="flex items-center gap-2">
-          <ClipboardList size={20} className="text-gray-600" />
+          <ClipboardList size={20} className="shrink-0 text-gray-600" />
+
           <h2 className="text-lg font-semibold text-gray-900">
             Assignment Information
           </h2>
@@ -464,7 +503,8 @@ export default function AdminExecutionDetail() {
       {/* Execution Timeline */}
       <section className="space-y-4">
         <div className="flex items-center gap-2">
-          <Clock size={20} className="text-gray-600" />
+          <Clock size={20} className="shrink-0 text-gray-600" />
+
           <h2 className="text-lg font-semibold text-gray-900">
             Execution Timeline
           </h2>
@@ -488,7 +528,8 @@ export default function AdminExecutionDetail() {
       {/* Execution Photos */}
       <section className="space-y-4">
         <div className="flex items-center gap-2">
-          <ImageIcon size={20} className="text-gray-600" />
+          <ImageIcon size={20} className="shrink-0 text-gray-600" />
+
           <h2 className="text-lg font-semibold text-gray-900">
             Execution Photos
           </h2>
@@ -503,20 +544,22 @@ export default function AdminExecutionDetail() {
       {/* AI Review */}
       <section className="space-y-4">
         <div className="flex items-center gap-2">
-          <Brain size={20} className="text-gray-600" />
+          <Brain size={20} className="shrink-0 text-gray-600" />
+
           <h2 className="text-lg font-semibold text-gray-900">
             AI Review
           </h2>
         </div>
 
         {aiDetails ? (
-          <div className="rounded-xl border border-gray-200 bg-white p-5">
+          <div className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5">
             <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-sm text-gray-500">AI Score</p>
 
                 <p className="mt-1 text-3xl font-bold text-gray-900">
                   {aiDetails.score ?? "N/A"}
+
                   {aiDetails.score != null && (
                     <span className="text-lg font-medium text-gray-400">
                       /100
@@ -526,7 +569,7 @@ export default function AdminExecutionDetail() {
               </div>
 
               <span className="w-fit rounded-full bg-blue-100 px-4 py-2 text-sm font-semibold text-blue-700">
-                {aiDetails.status}
+                {aiDetails.status || "Not available"}
               </span>
             </div>
 
@@ -535,24 +578,24 @@ export default function AdminExecutionDetail() {
                 AI Summary
               </h3>
 
-              <p className="rounded-lg bg-gray-50 p-4 text-sm leading-6 text-gray-700">
+              <p className="break-words rounded-lg bg-gray-50 p-4 text-sm leading-6 text-gray-700">
                 {aiDetails.summary || "No AI summary available."}
               </p>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="rounded-lg border border-gray-200 p-4">
+              <div className="min-w-0 rounded-lg border border-gray-200 p-4">
                 <p className="text-sm text-gray-500">Review Rule</p>
 
-                <p className="mt-1 font-semibold text-gray-900">
+                <p className="mt-1 break-words font-semibold text-gray-900">
                   {aiDetails.rule?.name || "No review rule available."}
                 </p>
               </div>
 
-              <div className="rounded-lg border border-gray-200 p-4">
+              <div className="min-w-0 rounded-lg border border-gray-200 p-4">
                 <p className="text-sm text-gray-500">Rule Action</p>
 
-                <p className="mt-1 font-semibold text-gray-900">
+                <p className="mt-1 break-words font-semibold text-gray-900">
                   {aiDetails.rule?.action
                     ? aiDetails.rule.action.replaceAll("_", " ")
                     : "N/A"}
@@ -561,9 +604,13 @@ export default function AdminExecutionDetail() {
             </div>
           </div>
         ) : (
-          <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-5 text-gray-500">
-            <AlertCircle size={20} />
-            <p className="text-sm">
+          <div className="flex items-start gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:p-5">
+            <AlertCircle
+              size={20}
+              className="shrink-0 text-gray-500"
+            />
+
+            <p className="text-sm leading-6 text-gray-600">
               AI review is not available for this execution.
             </p>
           </div>
@@ -572,9 +619,24 @@ export default function AdminExecutionDetail() {
 
       {/* Action Confirmation Dialog */}
       {actionType && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-            <h2 className="text-xl font-bold text-gray-900">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-3 sm:p-4"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              closeActionDialog();
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="action-dialog-title"
+            className="my-auto max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl bg-white p-4 shadow-xl sm:p-6"
+          >
+            <h2
+              id="action-dialog-title"
+              className="text-xl font-bold text-gray-900"
+            >
               {actionType === "approve"
                 ? "Approve Execution?"
                 : actionType === "reject"
@@ -605,16 +667,16 @@ export default function AdminExecutionDetail() {
                   value={reason}
                   onChange={(event) => setReason(event.target.value)}
                   placeholder="Enter reason for rejecting this execution..."
-                  className="w-full rounded-lg border border-gray-300 p-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  className="w-full resize-y rounded-lg border border-gray-300 p-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 />
               </div>
             )}
 
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
               <button
                 onClick={closeActionDialog}
                 disabled={actionLoading}
-                className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
               >
                 Cancel
               </button>
@@ -625,7 +687,7 @@ export default function AdminExecutionDetail() {
                   actionLoading ||
                   (actionType === "reject" && !reason.trim())
                 }
-                className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto ${
                   actionType === "approve"
                     ? "bg-green-600 hover:bg-green-700"
                     : actionType === "reject"
