@@ -1,3 +1,4 @@
+
 import api from "@/lib/api";
 import type { TaskExecution } from "@/types/execution.types";
 
@@ -34,6 +35,41 @@ export const getTaskExecution = async (
   id: number,
 ): Promise<TaskExecution> => {
   const response = await api.get(`/admin/task-executions/${id}`);
+
+  return response.data;
+};
+
+// Approve execution
+export const approveTaskExecution = async (
+  id: number,
+): Promise<TaskExecution> => {
+  const response = await api.post(
+    `/admin/task-executions/${id}/approve`,
+  );
+
+  return response.data;
+};
+
+// Reopen execution (reason required)
+export const reopenTaskExecution = async (
+  id: number,
+  reason: string,
+): Promise<TaskExecution> => {
+  const response = await api.post(
+    `/admin/task-executions/${id}/reopen`,
+    { reason },
+  );
+
+  return response.data;
+};
+
+// Rescore execution
+export const rescoreTaskExecution = async (
+  id: number,
+): Promise<TaskExecution> => {
+  const response = await api.post(
+    `/admin/task-executions/${id}/rescore`,
+  );
 
   return response.data;
 };

@@ -1,8 +1,11 @@
+
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Search,
   RefreshCw,
   Image as ImageIcon,
+  Eye,
 } from "lucide-react";
 
 import {
@@ -15,14 +18,8 @@ import ErrorState from "@/components/ErrorState";
 const PAGE_SIZE = 10;
 
 const getScoreStyle = (score: number) => {
-  if (score >= 80) {
-    return "bg-green-100 text-green-700";
-  }
-
-  if (score >= 50) {
-    return "bg-amber-100 text-amber-700";
-  }
-
+  if (score >= 80) return "bg-green-100 text-green-700";
+  if (score >= 50) return "bg-amber-100 text-amber-700";
   return "bg-red-100 text-red-700";
 };
 
@@ -79,6 +76,8 @@ function PhotoThumbnail({
 }
 
 export default function AdminExecutions() {
+  const navigate = useNavigate();
+
   const [items, setItems] = useState<TaskExecution[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -181,7 +180,9 @@ export default function AdminExecutions() {
         </div>
 
         <div className="rounded-xl border bg-white p-4">
-          <p className="text-sm text-gray-500">Average AI Score (current page)</p>
+          <p className="text-sm text-gray-500">
+            Average AI Score (current page)
+          </p>
           <p className="mt-2 text-2xl font-bold">{averageScore}%</p>
         </div>
       </div>
@@ -281,7 +282,7 @@ export default function AdminExecutions() {
       ) : (
         <div className="overflow-hidden rounded-xl border bg-white">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[950px] text-left text-sm">
+            <table className="w-full min-w-[1100px] text-left text-sm">
               <thead className="bg-gray-50 text-xs uppercase text-gray-500">
                 <tr>
                   <th className="px-4 py-3">Execution</th>
@@ -291,6 +292,9 @@ export default function AdminExecutions() {
                   <th className="px-4 py-3">Before / After</th>
                   <th className="px-4 py-3">AI Score</th>
                   <th className="px-4 py-3">Status</th>
+                  <th className="sticky right-0 z-10 bg-gray-50 px-4 py-3">
+                    Action
+                  </th>
                 </tr>
               </thead>
 
@@ -298,7 +302,7 @@ export default function AdminExecutions() {
                 {loading ? (
                   <tr>
                     <td
-                      colSpan={7}
+                      colSpan={8}
                       className="px-4 py-12 text-center text-gray-500"
                     >
                       Loading executions...
@@ -307,7 +311,7 @@ export default function AdminExecutions() {
                 ) : items.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={7}
+                      colSpan={8}
                       className="px-4 py-12 text-center text-gray-500"
                     >
                       No executions found.
@@ -385,6 +389,18 @@ export default function AdminExecutions() {
                             {item.status.replace("_", " ")}
                           </span>
                         </td>
+
+                        <td className="sticky right-0 z-10 whitespace-nowrap bg-white px-4 py-3">
+                          <button
+                            onClick={() =>
+                              navigate(`/admin/executions/${item.id}`)
+                            }
+                            className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
+                          >
+                            <Eye size={15} />
+                            View Details
+                          </button>
+                        </td>
                       </tr>
                     );
                   })
@@ -426,4 +442,3 @@ export default function AdminExecutions() {
     </div>
   );
 }
-

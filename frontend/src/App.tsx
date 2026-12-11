@@ -35,6 +35,7 @@ import AdminComplaints from "@/pages/AdminComplaints";
 import AdminTaskTemplates from "@/pages/AdminTaskTemplates";
 import AdminTaskAssignments from "@/pages/AdminTaskAssignments";
 import AdminExecutions from "@/pages/AdminExecutions";
+import AdminExecutionDetail from "@/pages/AdminExecutionDetail";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminLayout from "@/components/layouts/AdminLayout";
@@ -410,6 +411,18 @@ function App() {
           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <AdminExecutions />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Execution Detail - F37 */}
+      <Route
+        path="/admin/executions/:id"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminExecutionDetail />
             </AdminLayout>
           </ProtectedRoute>
         }

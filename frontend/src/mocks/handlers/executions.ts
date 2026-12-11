@@ -5,7 +5,7 @@ const BASE = `${import.meta.env.VITE_API_URL}/api/v1`;
 
 type Execution = {
   id: number;
-  assignment: Record<string, unknown>;
+  assignment: Record<string, any>;
   staff?: { id: number; name: string };
   status: string;
   started_at: string;
@@ -19,7 +19,7 @@ type Execution = {
     distance_m: number;
     created_at?: string;
   }[];
-  ai: Record<string, unknown> | null;
+  ai: Record<string, any> | null;
 };
 
 type AiRule = {
@@ -47,25 +47,31 @@ const executions: Execution[] = [
       {
         id: 900,
         type: "BEFORE",
-        url: "/api/v1/files/before.jpg",
+        url: "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=800",
         latitude: 26.9125,
         longitude: 75.7871,
         distance_m: 18,
+        created_at: "2026-12-05T06:05:00Z",
       },
       {
         id: 901,
         type: "AFTER",
-        url: "/api/v1/files/after.jpg",
+        url: "https://images.unsplash.com/photo-1620626011761-996317b8d101?w=800",
         latitude: 26.9125,
         longitude: 75.7871,
         distance_m: 18,
+        created_at: "2026-12-05T06:38:00Z",
       },
     ],
     ai: {
       status: "COMPLETED",
       score: 72,
       summary: "Floor cleaned, sink still has stains.",
-      rule: { id: 2, name: "Needs review", action: "REVIEW" },
+      rule: {
+        id: 2,
+        name: "Needs review",
+        action: "REVIEW",
+      },
     },
   },
 ];
@@ -141,36 +147,39 @@ export const executionsHandlers = [
   }),
 
   // Staff upload execution image
-  http.post(`${BASE}/staff/task-executions/:id/images`, async ({ params, request }) => {
-    const execution = executions.find(
-      (item) => item.id === Number(params.id),
-    );
-
-    if (!execution) return executionNotFound();
-
-    if (execution.status !== "IN_PROGRESS") {
-      return HttpResponse.json(
-        { detail: "Execution is not in progress" },
-        { status: 409 },
+  http.post(
+    `${BASE}/staff/task-executions/:id/images`,
+    async ({ params, request }) => {
+      const execution = executions.find(
+        (item) => item.id === Number(params.id),
       );
-    }
 
-    const formData = await request.formData();
-    const type = String(formData.get("type") ?? "BEFORE");
+      if (!execution) return executionNotFound();
 
-    const image = {
-      id: nextImageId++,
-      type,
-      url: `/api/v1/files/mock-image-${nextImageId}.jpg`,
-      latitude: Number(formData.get("latitude") ?? 26.9125),
-      longitude: Number(formData.get("longitude") ?? 75.7871),
-      distance_m: 18,
-      created_at: new Date().toISOString(),
-    };
+      if (execution.status !== "IN_PROGRESS") {
+        return HttpResponse.json(
+          { detail: "Execution is not in progress" },
+          { status: 409 },
+        );
+      }
 
-    execution.images.push(image);
-    return HttpResponse.json(image, { status: 201 });
-  }),
+      const formData = await request.formData();
+      const type = String(formData.get("type") ?? "BEFORE");
+
+      const image = {
+        id: nextImageId++,
+        type,
+        url: `https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=800`,
+        latitude: Number(formData.get("latitude") ?? 26.9125),
+        longitude: Number(formData.get("longitude") ?? 75.7871),
+        distance_m: 18,
+        created_at: new Date().toISOString(),
+      };
+
+      execution.images.push(image);
+      return HttpResponse.json(image, { status: 201 });
+    },
+  ),
 
   // Staff complete execution
   http.post(`${BASE}/staff/task-executions/:id/complete`, ({ params }) => {
@@ -222,22 +231,25 @@ export const executionsHandlers = [
   }),
 
   // Update AI score rule
-  http.patch(`${BASE}/admin/ai-score-rules/:id`, async ({ params, request }) => {
-    const body = (await request.json()) as Partial<AiRule>;
-    const item = aiRules.find(
-      (rule) => rule.id === Number(params.id),
-    );
-
-    if (!item) {
-      return HttpResponse.json(
-        { detail: "AI rule not found" },
-        { status: 404 },
+  http.patch(
+    `${BASE}/admin/ai-score-rules/:id`,
+    async ({ params, request }) => {
+      const body = (await request.json()) as Partial<AiRule>;
+      const item = aiRules.find(
+        (rule) => rule.id === Number(params.id),
       );
-    }
 
-    Object.assign(item, body);
-    return HttpResponse.json(item);
-  }),
+      if (!item) {
+        return HttpResponse.json(
+          { detail: "AI rule not found" },
+          { status: 404 },
+        );
+      }
+
+      Object.assign(item, body);
+      return HttpResponse.json(item);
+    },
+  ),
 
   // Delete AI score rule
   http.delete(`${BASE}/admin/ai-score-rules/:id`, ({ params }) => {
@@ -256,7 +268,7 @@ export const executionsHandlers = [
     return new HttpResponse(null, { status: 204 });
   }),
 
-    // Admin execution list
+  // Admin execution list
   http.get(`${BASE}/admin/task-executions`, ({ request }) => {
     const url = new URL(request.url);
 
@@ -270,6 +282,7 @@ export const executionsHandlers = [
 
     const filtered = executions.filter((item) => {
       const date = String(item.assignment.date ?? "");
+
       const score = Number(
         (item.ai as { score?: number } | null)?.score,
       );
@@ -278,7 +291,9 @@ export const executionsHandlers = [
         (item.assignment.template as { name?: string } | undefined)?.name ?? "",
       ).toLowerCase();
 
-      const staffName = String(item.staff?.name ?? "").toLowerCase();
+      const staffName = String(
+        item.staff?.name ?? "",
+      ).toLowerCase();
 
       return (
         (!status || item.status === status) &&
@@ -289,14 +304,16 @@ export const executionsHandlers = [
           String(item.id).includes(search) ||
           template.includes(search) ||
           staffName.includes(search)) &&
-        (!minScore || (Number.isFinite(score) && score >= Number(minScore))) &&
-        (!maxScore || (Number.isFinite(score) && score <= Number(maxScore)))
+        (!minScore ||
+          (Number.isFinite(score) && score >= Number(minScore))) &&
+        (!maxScore ||
+          (Number.isFinite(score) && score <= Number(maxScore)))
       );
     });
 
     return HttpResponse.json(pageResponse(filtered, request));
   }),
-  
+
   // Admin execution details
   http.get(`${BASE}/admin/task-executions/:id`, ({ params }) => {
     const item = executions.find(
@@ -319,22 +336,26 @@ export const executionsHandlers = [
   }),
 
   // Admin reopen execution
-  http.post(`${BASE}/admin/task-executions/:id/reopen`, async ({ params, request }) => {
-    const body = (await request.json()) as { reason: string };
-    const item = executions.find(
-      (execution) => execution.id === Number(params.id),
-    );
+  http.post(
+    `${BASE}/admin/task-executions/:id/reopen`,
+    async ({ params, request }) => {
+      const body = (await request.json()) as { reason: string };
 
-    if (!item) return executionNotFound();
+      const item = executions.find(
+        (execution) => execution.id === Number(params.id),
+      );
 
-    item.status = "REJECTED";
-    item.ai = {
-      ...(item.ai ?? {}),
-      reopen_reason: body.reason,
-    };
+      if (!item) return executionNotFound();
 
-    return HttpResponse.json(item);
-  }),
+      item.status = "REJECTED";
+      item.ai = {
+        ...(item.ai ?? {}),
+        reopen_reason: body.reason,
+      };
+
+      return HttpResponse.json(item);
+    },
+  ),
 
   // Admin rescore execution
   http.post(`${BASE}/admin/task-executions/:id/rescore`, ({ params }) => {
