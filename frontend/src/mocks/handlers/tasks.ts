@@ -53,6 +53,23 @@ const assignments: TaskAssignment[] = [
 let nextTemplateId = 2;
 let nextAssignmentId = 2;
 
+// Update assignment status from execution handlers
+export const updateMockTaskAssignmentStatus = (
+  assignmentId: number,
+  status: string,
+): boolean => {
+  const assignment = assignments.find(
+    (item) => item.id === assignmentId,
+  );
+
+  if (!assignment) {
+    return false;
+  }
+
+  assignment.status = status;
+  return true;
+};
+
 const pageResponse = <T,>(items: T[], request: Request) => {
   const url = new URL(request.url);
   const page = Math.max(1, Number(url.searchParams.get("page") ?? 1));

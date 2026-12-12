@@ -14,6 +14,11 @@ import {
   type ExecutionFilters,
 } from "@/services/executions.service";
 
+import {
+  getStaff,
+  type Staff,
+} from "@/services/staff.service";
+
 import type { TaskExecution } from "@/types/execution.types";
 import ErrorState from "@/components/ErrorState";
 
@@ -115,8 +120,12 @@ export default function AdminExecutions() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
+  const [staffOptions, setStaffOptions] = useState<Staff[]>([]);
+  const [staffLoading, setStaffLoading] = useState(true);
+
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [staffId, setStaffId] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [minScore, setMinScore] = useState("");
@@ -125,7 +134,69 @@ export default function AdminExecutions() {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
 
+  // Load active staff for the staff filter.
+  useEffect(() => {
+    let mounted = true;
+
+    const loadStaffOptions = async () => {
+      try {
+        setStaffLoading(true);
+
+        const response = await getStaff({
+          status: "ACTIVE",
+          page: 1,
+          page_size: 100,
+        });
+
+        if (mounted) {
+          setStaffOptions(response.items);
+        }
+      } catch (error) {
+        console.error("Failed to load staff options:", error);
+
+        if (mounted) {
+          setStaffOptions([]);
+        }
+      } finally {
+        if (mounted) {
+          setStaffLoading(false);
+        }
+      }
+    };
+
+    void loadStaffOptions();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const scoreRangeInvalid =
+    minScore !== "" &&
+    maxScore !== "" &&
+    Number(minScore) > Number(maxScore);
+
+  const scoreValueInvalid =
+    (minScore !== "" &&
+      (!Number.isFinite(Number(minScore)) ||
+        Number(minScore) < 0 ||
+        Number(minScore) > 100)) ||
+    (maxScore !== "" &&
+      (!Number.isFinite(Number(maxScore)) ||
+        Number(maxScore) < 0 ||
+        Number(maxScore) > 100));
+
+  const dateRangeInvalid = from !== "" && to !== "" && from > to;
+
   const loadExecutions = useCallback(async () => {
+    if (scoreRangeInvalid || scoreValueInvalid || dateRangeInvalid) {
+      setItems([]);
+      setTotal(0);
+      setError(false);
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       setError(false);
@@ -133,10 +204,11 @@ export default function AdminExecutions() {
       const filters: ExecutionFilters = {
         search: search.trim() || undefined,
         status: status || undefined,
+        staff_id: staffId ? Number(staffId) : undefined,
         from: from || undefined,
         to: to || undefined,
-        min_score: minScore ? Number(minScore) : undefined,
-        max_score: maxScore ? Number(maxScore) : undefined,
+        min_score: minScore !== "" ? Number(minScore) : undefined,
+        max_score: maxScore !== "" ? Number(maxScore) : undefined,
         page,
         page_size: PAGE_SIZE,
       };
@@ -145,12 +217,27 @@ export default function AdminExecutions() {
 
       setItems(response.items);
       setTotal(response.total);
-    } catch {
+    } catch (error) {
+      console.error("Failed to load executions:", error);
       setError(true);
+      setItems([]);
+      setTotal(0);
     } finally {
       setLoading(false);
     }
-  }, [search, status, from, to, minScore, maxScore, page]);
+  }, [
+    search,
+    status,
+    staffId,
+    from,
+    to,
+    minScore,
+    maxScore,
+    page,
+    scoreRangeInvalid,
+    scoreValueInvalid,
+    dateRangeInvalid,
+  ]);
 
   useEffect(() => {
     void loadExecutions();
@@ -159,6 +246,7 @@ export default function AdminExecutions() {
   const clearFilters = () => {
     setSearch("");
     setStatus("");
+    setStaffId("");
     setFrom("");
     setTo("");
     setMinScore("");
@@ -181,15 +269,8 @@ export default function AdminExecutions() {
     (item) => item.status === "REVIEW",
   ).length;
 
-  const scoreRangeInvalid =
-    minScore !== "" &&
-    maxScore !== "" &&
-    Number(minScore) > Number(maxScore);
-
-  const dateRangeInvalid = from !== "" && to !== "" && from > to;
-
   const hasFilters = Boolean(
-    search || status || from || to || minScore || maxScore,
+    search || status || staffId || from || to || minScore || maxScore,
   );
 
   const openDetails = (id: number) => {
@@ -213,7 +294,7 @@ export default function AdminExecutions() {
         <button
           type="button"
           onClick={() => void loadExecutions()}
-          disabled={loading}
+          disabled={loading || scoreRangeInvalid || scoreValueInvalid || dateRangeInvalid}
           className="inline-flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         >
           <RefreshCw
@@ -227,9 +308,7 @@ export default function AdminExecutions() {
       {/* Statistics */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-xl border bg-white p-4">
-          <p className="text-sm text-gray-500">
-            Total Executions
-          </p>
+          <p className="text-sm text-gray-500">Total Executions</p>
 
           <p className="mt-2 text-2xl font-bold text-gray-900">
             {loading ? "—" : total}
@@ -265,6 +344,7 @@ export default function AdminExecutions() {
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Search */}
           <input
             value={search}
             onChange={(event) => {
@@ -276,6 +356,7 @@ export default function AdminExecutions() {
             className="min-w-0 rounded-lg border px-3 py-2.5 text-sm outline-none focus:border-blue-500"
           />
 
+          {/* Status */}
           <select
             value={status}
             onChange={(event) => {
@@ -293,6 +374,29 @@ export default function AdminExecutions() {
             <option value="REJECTED">Rejected</option>
           </select>
 
+          {/* Staff */}
+          <select
+            value={staffId}
+            onChange={(event) => {
+              setStaffId(event.target.value);
+              setPage(1);
+            }}
+            aria-label="Filter by staff"
+            disabled={staffLoading}
+            className="min-w-0 rounded-lg border px-3 py-2.5 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-50"
+          >
+            <option value="">
+              {staffLoading ? "Loading staff..." : "All Staff"}
+            </option>
+
+            {staffOptions.map((staff) => (
+              <option key={staff.id} value={staff.id}>
+                {staff.name}
+              </option>
+            ))}
+          </select>
+
+          {/* From date */}
           <input
             type="date"
             value={from}
@@ -305,6 +409,7 @@ export default function AdminExecutions() {
             className="min-w-0 rounded-lg border px-3 py-2.5 text-sm outline-none focus:border-blue-500"
           />
 
+          {/* To date */}
           <input
             type="date"
             value={to}
@@ -317,6 +422,7 @@ export default function AdminExecutions() {
             className="min-w-0 rounded-lg border px-3 py-2.5 text-sm outline-none focus:border-blue-500"
           />
 
+          {/* Minimum score */}
           <input
             type="number"
             min="0"
@@ -331,6 +437,7 @@ export default function AdminExecutions() {
             className="min-w-0 rounded-lg border px-3 py-2.5 text-sm outline-none focus:border-blue-500"
           />
 
+          {/* Maximum score */}
           <input
             type="number"
             min="0"
@@ -345,6 +452,7 @@ export default function AdminExecutions() {
             className="min-w-0 rounded-lg border px-3 py-2.5 text-sm outline-none focus:border-blue-500"
           />
 
+          {/* Clear */}
           <button
             type="button"
             onClick={clearFilters}
@@ -354,6 +462,12 @@ export default function AdminExecutions() {
             Clear Filters
           </button>
         </div>
+
+        {scoreValueInvalid && (
+          <p className="mt-3 text-sm text-red-600">
+            AI score must be between 0 and 100.
+          </p>
+        )}
 
         {scoreRangeInvalid && (
           <p className="mt-3 text-sm text-red-600">
@@ -561,9 +675,7 @@ export default function AdminExecutions() {
                     </div>
 
                     <div>
-                      <p className="text-xs text-gray-500">
-                        AI Score
-                      </p>
+                      <p className="text-xs text-gray-500">AI Score</p>
 
                       <div className="mt-1">
                         {item.ai?.score != null ? (

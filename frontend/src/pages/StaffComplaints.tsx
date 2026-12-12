@@ -35,8 +35,7 @@ import { clearSession } from "@/lib/auth";
 function StaffComplaints() {
   const navigate = useNavigate();
 
-  // ==================== COMPLAINT STATES ====================
-
+  // COMPLAINT STATES
   const [complaints, setComplaints] = useState<StaffWorkComplaint[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -45,8 +44,7 @@ function StaffComplaints() {
   const [actionLoading, setActionLoading] = useState<number | null>(null);
   const [successMessage, setSuccessMessage] = useState("");
 
-  // ==================== TASK STATES ====================
-
+  // TASK STATES
   const [tasks, setTasks] = useState<StaffTaskGroup[]>([]);
   const [taskSummary, setTaskSummary] = useState<StaffDashboardSummary>({
     total: 0,
@@ -65,8 +63,7 @@ function StaffComplaints() {
     useState<StaffTaskAssignment | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
-  // ==================== LOAD COMPLAINTS ====================
-
+  // LOAD COMPLAINTS
   const loadComplaints = useCallback(async (showRefresh = false) => {
     try {
       if (showRefresh) {
@@ -87,8 +84,7 @@ function StaffComplaints() {
     }
   }, []);
 
-  // ==================== LOAD TASKS ====================
-
+  // LOAD TASKS
   const loadTasks = useCallback(async (date: string) => {
     try {
       setTasksLoading(true);
@@ -116,8 +112,7 @@ function StaffComplaints() {
     void loadTasks(taskDate);
   }, [loadTasks, taskDate]);
 
-  // ==================== REFRESH ALL ====================
-
+  // REFRESH ALL
   const handleRefresh = async () => {
     await Promise.all([
       loadComplaints(true),
@@ -125,8 +120,7 @@ function StaffComplaints() {
     ]);
   };
 
-  // ==================== START COMPLAINT ====================
-
+  // START COMPLAINT
   const handleStartWork = async (id: number) => {
     try {
       setActionLoading(id);
@@ -144,8 +138,7 @@ function StaffComplaints() {
     }
   };
 
-  // ==================== COMPLETE COMPLAINT ====================
-
+  // COMPLETE COMPLAINT
   const handleCompleteWork = async (id: number) => {
     const otp = otpValues[id] ?? "";
 
@@ -175,8 +168,7 @@ function StaffComplaints() {
     }
   };
 
-  // ==================== VIEW TASK DETAILS ====================
-
+  // VIEW TASK DETAILS
   const handleViewTask = async (id: number) => {
     try {
       setDetailLoading(true);
@@ -191,15 +183,19 @@ function StaffComplaints() {
     }
   };
 
-  // ==================== LOGOUT ====================
+  // START TASK EXECUTION
+  const handleStartTask = (id: number) => {
+    setSelectedTask(null);
+    navigate(`/staff/tasks/${id}/execute`);
+  };
 
+  // LOGOUT
   const handleLogout = () => {
     clearSession();
     navigate("/staff-login", { replace: true });
   };
 
-  // ==================== STATUS STYLES ====================
-
+  // STATUS STYLES
   const getStatusStyle = (status: string) => {
     switch (status) {
       case "ASSIGNED":
@@ -221,12 +217,10 @@ function StaffComplaints() {
     return status.replaceAll("_", " ");
   };
 
-  // ==================== UI ====================
-
+  // UI
   return (
     <main className="min-h-screen w-full bg-slate-50">
       {/* HEADER */}
-
       <header className="border-b border-slate-200 bg-white">
         <div className="flex flex-col justify-between gap-4 px-4 py-5 sm:flex-row sm:items-center sm:px-8 lg:px-10">
           <div>
@@ -250,9 +244,7 @@ function StaffComplaints() {
       </header>
 
       <section className="w-full space-y-10 px-4 py-8 sm:px-8 lg:px-10">
-
-        {/* ==================== MY TASKS ==================== */}
-
+        {/* MY TASKS */}
         <div className="space-y-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
@@ -287,39 +279,30 @@ function StaffComplaints() {
           </div>
 
           {/* TASK SUMMARY */}
-
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <p className="text-sm font-medium text-slate-500">
-                Total Tasks
-              </p>
+              <p className="text-sm font-medium text-slate-500">Total Tasks</p>
               <p className="mt-2 text-3xl font-bold text-slate-900">
                 {taskSummary.total}
               </p>
             </div>
 
             <div className="rounded-xl border border-blue-100 bg-white p-5 shadow-sm">
-              <p className="text-sm font-medium text-slate-500">
-                Pending
-              </p>
+              <p className="text-sm font-medium text-slate-500">Pending</p>
               <p className="mt-2 text-3xl font-bold text-blue-600">
                 {taskSummary.pending}
               </p>
             </div>
 
             <div className="rounded-xl border border-amber-100 bg-white p-5 shadow-sm">
-              <p className="text-sm font-medium text-slate-500">
-                In Progress
-              </p>
+              <p className="text-sm font-medium text-slate-500">In Progress</p>
               <p className="mt-2 text-3xl font-bold text-amber-600">
                 {taskSummary.in_progress}
               </p>
             </div>
 
             <div className="rounded-xl border border-green-100 bg-white p-5 shadow-sm">
-              <p className="text-sm font-medium text-slate-500">
-                Completed
-              </p>
+              <p className="text-sm font-medium text-slate-500">Completed</p>
               <p className="mt-2 text-3xl font-bold text-green-600">
                 {taskSummary.done}
               </p>
@@ -337,17 +320,13 @@ function StaffComplaints() {
           )}
 
           {/* TASK LIST */}
-
           {tasksLoading ? (
             <div className="rounded-xl border border-slate-200 bg-white p-12 text-center text-slate-500">
               Loading tasks...
             </div>
           ) : tasks.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-12 text-center">
-              <ClipboardList
-                size={42}
-                className="mx-auto text-slate-300"
-              />
+              <ClipboardList size={42} className="mx-auto text-slate-300" />
               <h3 className="mt-4 font-semibold text-slate-800">
                 No tasks found
               </h3>
@@ -429,8 +408,7 @@ function StaffComplaints() {
           )}
         </div>
 
-        {/* ==================== MY COMPLAINTS ==================== */}
-
+        {/* MY COMPLAINTS */}
         <div className="space-y-6 border-t border-slate-200 pt-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
@@ -457,7 +435,6 @@ function StaffComplaints() {
           </div>
 
           {/* COMPLAINT SUMMARY */}
-
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <p className="text-sm font-medium text-slate-500">
@@ -469,18 +446,14 @@ function StaffComplaints() {
             </div>
 
             <div className="rounded-xl border border-blue-100 bg-white p-5 shadow-sm">
-              <p className="text-sm font-medium text-slate-500">
-                Assigned
-              </p>
+              <p className="text-sm font-medium text-slate-500">Assigned</p>
               <p className="mt-2 text-3xl font-bold text-blue-600">
                 {complaints.filter((item) => item.status === "ASSIGNED").length}
               </p>
             </div>
 
             <div className="rounded-xl border border-amber-100 bg-white p-5 shadow-sm">
-              <p className="text-sm font-medium text-slate-500">
-                In Progress
-              </p>
+              <p className="text-sm font-medium text-slate-500">In Progress</p>
               <p className="mt-2 text-3xl font-bold text-amber-600">
                 {complaints.filter((item) => item.status === "IN_PROGRESS").length}
               </p>
@@ -507,17 +480,13 @@ function StaffComplaints() {
           )}
 
           {/* COMPLAINT LIST */}
-
           {loading ? (
             <div className="rounded-xl border border-slate-200 bg-white p-12 text-center text-slate-500">
               Loading complaints...
             </div>
           ) : complaints.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-12 text-center">
-              <ClipboardList
-                size={42}
-                className="mx-auto text-slate-300"
-              />
+              <ClipboardList size={42} className="mx-auto text-slate-300" />
               <h3 className="mt-4 font-semibold text-slate-800">
                 No complaints found
               </h3>
@@ -658,8 +627,7 @@ function StaffComplaints() {
         </div>
       </section>
 
-      {/* ==================== TASK DETAIL MODAL ==================== */}
-
+      {/* TASK DETAIL MODAL */}
       {selectedTask && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4">
           <div
@@ -762,13 +730,26 @@ function StaffComplaints() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setSelectedTask(null)}
-              className="mt-7 w-full rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800"
-            >
-              Close
-            </button>
+            {/* ACTION BUTTONS */}
+            <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => setSelectedTask(null)}
+                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Close
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleStartTask(selectedTask.id)}
+                disabled={selectedTask.status === "COMPLETED"}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Play size={17} />
+                Start Task
+              </button>
+            </div>
           </div>
         </div>
       )}

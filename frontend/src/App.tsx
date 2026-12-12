@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Routes, Route, Link, Navigate } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
@@ -7,6 +6,7 @@ import Login from "@/pages/Login";
 import ResidentLogin from "@/pages/ResidentLogin";
 import StaffLogin from "@/pages/StaffLogin";
 import StaffComplaints from "@/pages/StaffComplaints";
+import StaffTaskExecution from "@/pages/StaffTaskExecution";
 import ResidentProfile from "@/pages/ResidentProfile";
 import MyComplaints from "@/pages/MyComplaints";
 import ResidentComplaintDetail from "@/pages/ResidentComplaintDetail";
@@ -271,6 +271,16 @@ function App() {
         element={
           <ProtectedRoute allowedRoles={["staff"]}>
             <StaffComplaints />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Staff Task Execution */}
+      <Route
+        path="/staff/tasks/:id/execute"
+        element={
+          <ProtectedRoute allowedRoles={["staff"]}>
+            <StaffTaskExecution />
           </ProtectedRoute>
         }
       />
