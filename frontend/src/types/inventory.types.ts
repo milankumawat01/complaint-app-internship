@@ -68,3 +68,16 @@ export type MaterialRequest = {
   created_at: string;
   updated_at: string;
 };
+
+
+export type InventoryDashboardData = {
+  products: number;
+  low_stock: number;
+  requests: {
+    PENDING: number;
+    ACCEPTED: number;
+    ISSUED: number;
+    REJECTED: number;
+  };
+};
+

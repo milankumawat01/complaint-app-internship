@@ -21,6 +21,7 @@ import {
   ClipboardCheck,
   BookOpen,
   Package,
+  Warehouse,
 } from "lucide-react";
 
 type AdminLayoutProps = {
@@ -44,6 +45,11 @@ function AdminLayout({ children }: AdminLayoutProps) {
 
   const menuItems = [
     { name: "Dashboard", path: "/admin", icon: LayoutDashboard },
+    {
+      name: "Inventory Dashboard",
+      path: "/admin/inventory/dashboard",
+      icon: Warehouse,
+    },
     { name: "Complaints", path: "/admin/complaints", icon: ClipboardList },
     { name: "Staff", path: "/admin/staff", icon: Users },
 

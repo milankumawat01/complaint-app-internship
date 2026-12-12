@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Routes, Route, Link, Navigate } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
@@ -40,6 +41,9 @@ import AdminTaskAssignments from "@/pages/AdminTaskAssignments";
 import AdminExecutions from "@/pages/AdminExecutions";
 import AdminExecutionDetail from "@/pages/AdminExecutionDetail";
 import AdminAiRuleBook from "@/pages/AdminAiRuleBook";
+
+// Inventory Dashboard - F56
+import InventoryDashboard from "@/pages/InventoryDashboard";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminLayout from "@/components/layouts/AdminLayout";
@@ -317,6 +321,18 @@ function App() {
           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <Admin />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Inventory Dashboard - F56 */}
+      <Route
+        path="/admin/inventory/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <InventoryDashboard />
             </AdminLayout>
           </ProtectedRoute>
         }
