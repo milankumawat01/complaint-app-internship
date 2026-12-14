@@ -22,6 +22,7 @@ import {
   BookOpen,
   Package,
   Warehouse,
+  FileText,
 } from "lucide-react";
 
 type AdminLayoutProps = {
@@ -84,6 +85,14 @@ function AdminLayout({ children }: AdminLayoutProps) {
       path: "/admin/task-assignments",
       icon: ClipboardList,
     },
+
+    // Form Builder - F59
+    {
+      name: "Form Builder",
+      path: "/admin/forms",
+      icon: FileText,
+    },
+
     {
       name: "Executions Review",
       path: "/admin/executions",

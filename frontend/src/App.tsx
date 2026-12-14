@@ -7,7 +7,6 @@ import Login from "@/pages/Login";
 import ResidentLogin from "@/pages/ResidentLogin";
 import StaffLogin from "@/pages/StaffLogin";
 import StaffComplaints from "@/pages/StaffComplaints";
-import StaffTaskExecution from "@/pages/StaffTaskExecution";
 import ResidentProfile from "@/pages/ResidentProfile";
 import MyComplaints from "@/pages/MyComplaints";
 import ResidentComplaintDetail from "@/pages/ResidentComplaintDetail";
@@ -17,6 +16,7 @@ import PublicComplaintForm from "@/pages/PublicComplaintForm";
 
 import AdminAdmins from "@/pages/AdminAdmins";
 import FormTesting from "@/pages/FormTesting";
+import AdminFormBuilder from "@/pages/AdminFormBuilder";
 import ImageViewerTesting from "@/pages/ImageViewerTesting";
 import ChangePassword from "@/pages/ChangePassword";
 import MyProfile from "@/pages/MyProfile";
@@ -30,20 +30,12 @@ import AdminStaffDetail from "@/pages/AdminStaffDetail";
 import AdminAuditLog from "@/pages/AdminAuditLog";
 import AdminLocations from "@/pages/AdminLocations";
 import AdminTimeSlots from "@/pages/AdminTimeSlots";
-import AdminUnits from "@/pages/AdminUnits";
-import AdminProducts from "@/pages/AdminProducts";
-import AdminProductDetail from "@/pages/AdminProductDetail";
 import AdminLocationDetail from "@/pages/AdminLocationDetail";
 import AdminResetPassword from "@/pages/AdminResetPassword";
 import AdminComplaints from "@/pages/AdminComplaints";
 import AdminTaskTemplates from "@/pages/AdminTaskTemplates";
 import AdminTaskAssignments from "@/pages/AdminTaskAssignments";
 import AdminExecutions from "@/pages/AdminExecutions";
-import AdminExecutionDetail from "@/pages/AdminExecutionDetail";
-import AdminAiRuleBook from "@/pages/AdminAiRuleBook";
-
-// Inventory Dashboard - F56
-import InventoryDashboard from "@/pages/InventoryDashboard";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminLayout from "@/components/layouts/AdminLayout";
@@ -279,16 +271,7 @@ function App() {
         }
       />
 
-      {/* Staff Task Execution */}
-      <Route
-        path="/staff/tasks/:id/execute"
-        element={
-          <ProtectedRoute allowedRoles={["staff"]}>
-            <StaffTaskExecution />
-          </ProtectedRoute>
-        }
-      />
-
+      {/* Track Complaint */}
       <Route
         path="/track-complaint"
         element={
@@ -321,18 +304,6 @@ function App() {
           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <Admin />
-            </AdminLayout>
-          </ProtectedRoute>
-        }
-      />
-
-      {/* Inventory Dashboard - F56 */}
-      <Route
-        path="/admin/inventory/dashboard"
-        element={
-          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
-            <AdminLayout>
-              <InventoryDashboard />
             </AdminLayout>
           </ProtectedRoute>
         }
@@ -434,6 +405,18 @@ function App() {
         }
       />
 
+      {/* Form Builder - F59 */}
+      <Route
+        path="/admin/forms"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminFormBuilder />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
       {/* Executions Review - F36 */}
       <Route
         path="/admin/executions"
@@ -441,30 +424,6 @@ function App() {
           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <AdminExecutions />
-            </AdminLayout>
-          </ProtectedRoute>
-        }
-      />
-
-      {/* Execution Detail - F37 */}
-      <Route
-        path="/admin/executions/:id"
-        element={
-          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
-            <AdminLayout>
-              <AdminExecutionDetail />
-            </AdminLayout>
-          </ProtectedRoute>
-        }
-      />
-
-      {/* AI Rule Book - F39 */}
-      <Route
-        path="/admin/ai-rule-book"
-        element={
-          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
-            <AdminLayout>
-              <AdminAiRuleBook />
             </AdminLayout>
           </ProtectedRoute>
         }
@@ -549,42 +508,6 @@ function App() {
           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <AdminTimeSlots />
-            </AdminLayout>
-          </ProtectedRoute>
-        }
-      />
-
-      {/* Units - F40 */}
-      <Route
-        path="/admin/units"
-        element={
-          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
-            <AdminLayout>
-              <AdminUnits />
-            </AdminLayout>
-          </ProtectedRoute>
-        }
-      />
-
-      {/* Products - F41 */}
-      <Route
-        path="/admin/products"
-        element={
-          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
-            <AdminLayout>
-              <AdminProducts />
-            </AdminLayout>
-          </ProtectedRoute>
-        }
-      />
-
-      {/* Product Detail + Ledger - F42 */}
-      <Route
-        path="/admin/products/:id"
-        element={
-          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
-            <AdminLayout>
-              <AdminProductDetail />
             </AdminLayout>
           </ProtectedRoute>
         }
