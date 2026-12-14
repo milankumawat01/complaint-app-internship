@@ -35,3 +35,5 @@ from app.modules.ai_score_rules.router import router as ai_score_rules_router
 app.include_router(ai_score_rules_router)
 from app.modules.inventory.router import router as inventory_router
 app.include_router(inventory_router)
+from app.modules.notifications.router import router as notifications_router
+app.include_router(notifications_router)
