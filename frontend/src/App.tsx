@@ -13,6 +13,7 @@ import ResidentComplaintDetail from "@/pages/ResidentComplaintDetail";
 import ResidentNewComplaint from "@/pages/ResidentNewComplaint";
 import TrackComplaint from "@/pages/TrackComplaint";
 import PublicComplaintForm from "@/pages/PublicComplaintForm";
+import PublicForm from "@/pages/PublicForm";
 
 import AdminAdmins from "@/pages/AdminAdmins";
 import FormTesting from "@/pages/FormTesting";
@@ -289,6 +290,12 @@ function App() {
             <PublicComplaintForm />
           </PublicLayout>
         }
+      />
+
+      {/* Public Dynamic Form - F72 */}
+      <Route
+        path="/form/:id"
+        element={<PublicForm />}
       />
 
       {/* Testing Routes */}
