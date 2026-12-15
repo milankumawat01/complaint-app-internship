@@ -37,3 +37,5 @@ from app.modules.inventory.router import router as inventory_router
 app.include_router(inventory_router)
 from app.modules.notifications.router import router as notifications_router
 app.include_router(notifications_router)
+from app.modules.dashboard.router import router as dashboard_router
+app.include_router(dashboard_router)
