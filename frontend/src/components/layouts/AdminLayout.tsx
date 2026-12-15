@@ -27,6 +27,7 @@ import {
   Send,
   History,
   Image,
+  PackageSearch,
 } from "lucide-react";
 
 type AdminLayoutProps = {
@@ -58,6 +59,11 @@ function AdminLayout({ children }: AdminLayoutProps) {
       name: "Inventory Dashboard",
       path: "/admin/inventory/dashboard",
       icon: Warehouse,
+    },
+    {
+      name: "Stock List",
+      path: "/admin/inventory",
+      icon: PackageSearch,
     },
     {
       name: "Complaints",

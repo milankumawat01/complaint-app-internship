@@ -18,9 +18,33 @@ export type LedgerResponse = {
   page_size: number;
 };
 
+export type InventoryListResponse = {
+  items: Product[];
+  total: number;
+  page: number;
+  page_size: number;
+};
+
+export type InventoryListFilters = {
+  page?: number;
+  page_size?: number;
+};
+
 // Get inventory dashboard statistics
-export const getInventoryDashboard = async (): Promise<InventoryDashboardData> => {
-  const response = await api.get("/admin/inventory/dashboard");
+export const getInventoryDashboard =
+  async (): Promise<InventoryDashboardData> => {
+    const response = await api.get("/admin/inventory/dashboard");
+    return response.data;
+  };
+
+// Get inventory stock list
+export const getInventory = async (
+  filters: InventoryListFilters = {},
+): Promise<InventoryListResponse> => {
+  const response = await api.get("/admin/inventory", {
+    params: filters,
+  });
+
   return response.data;
 };
 
