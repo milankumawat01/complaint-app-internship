@@ -23,6 +23,10 @@ import {
   Package,
   Warehouse,
   FileText,
+  BellRing,
+  Send,
+  History,
+  Image,
 } from "lucide-react";
 
 type AdminLayoutProps = {
@@ -45,18 +49,34 @@ function AdminLayout({ children }: AdminLayoutProps) {
   })();
 
   const menuItems = [
-    { name: "Dashboard", path: "/admin", icon: LayoutDashboard },
+    {
+      name: "Dashboard",
+      path: "/admin",
+      icon: LayoutDashboard,
+    },
     {
       name: "Inventory Dashboard",
       path: "/admin/inventory/dashboard",
       icon: Warehouse,
     },
-    { name: "Complaints", path: "/admin/complaints", icon: ClipboardList },
-    { name: "Staff", path: "/admin/staff", icon: Users },
+    {
+      name: "Complaints",
+      path: "/admin/complaints",
+      icon: ClipboardList,
+    },
+    {
+      name: "Staff",
+      path: "/admin/staff",
+      icon: Users,
+    },
 
     ...(userRole === "super_admin"
       ? [
-          { name: "Admins", path: "/admin/admins", icon: ShieldCheck },
+          {
+            name: "Admins",
+            path: "/admin/admins",
+            icon: ShieldCheck,
+          },
           {
             name: "Reset Password",
             path: "/admin/reset-password",
@@ -86,11 +106,39 @@ function AdminLayout({ children }: AdminLayoutProps) {
       icon: ClipboardList,
     },
 
-    // Form Builder - F59
+    // Form Builder
     {
       name: "Form Builder",
       path: "/admin/forms",
       icon: FileText,
+    },
+
+    // Notification Templates - F50
+    {
+      name: "Notification Templates",
+      path: "/admin/notification-templates",
+      icon: BellRing,
+    },
+
+    // Send Notification - F51
+    {
+      name: "Send Notification",
+      path: "/admin/send-notification",
+      icon: Send,
+    },
+
+    // Notification Logs - F52
+    {
+      name: "Notification Logs",
+      path: "/admin/notifications",
+      icon: History,
+    },
+
+    // Banners - F53
+    {
+      name: "Banners",
+      path: "/admin/banners",
+      icon: Image,
     },
 
     {
@@ -118,8 +166,16 @@ function AdminLayout({ children }: AdminLayoutProps) {
       path: "/admin/products",
       icon: Package,
     },
-    { name: "Audit Log", path: "/admin/audit-log", icon: Activity },
-    { name: "Settings", path: "/admin/settings", icon: Settings },
+    {
+      name: "Audit Log",
+      path: "/admin/audit-log",
+      icon: Activity,
+    },
+    {
+      name: "Settings",
+      path: "/admin/settings",
+      icon: Settings,
+    },
   ];
 
   return (
@@ -203,6 +259,7 @@ function AdminLayout({ children }: AdminLayoutProps) {
               className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-gray-100"
             >
               <UserCircle size={24} />
+
               <span className="hidden text-sm font-medium sm:block">
                 Admin
               </span>

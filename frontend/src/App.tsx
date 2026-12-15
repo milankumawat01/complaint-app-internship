@@ -38,6 +38,12 @@ import AdminTaskTemplates from "@/pages/AdminTaskTemplates";
 import AdminTaskAssignments from "@/pages/AdminTaskAssignments";
 import AdminExecutions from "@/pages/AdminExecutions";
 
+// Notifications and Banners - F50 to F53
+import AdminNotificationTemplates from "@/pages/AdminNotificationTemplates";
+import AdminSendNotification from "@/pages/AdminSendNotification";
+import AdminNotificationLogs from "./pages/AdminNotificationLogs";
+import AdminBanners from "@/pages/AdminBanners";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminLayout from "@/components/layouts/AdminLayout";
 import PublicLayout from "@/components/layouts/PublicLayout";
@@ -293,10 +299,7 @@ function App() {
       />
 
       {/* Public Dynamic Form - F72 */}
-      <Route
-        path="/form/:id"
-        element={<PublicForm />}
-      />
+      <Route path="/form/:id" element={<PublicForm />} />
 
       {/* Testing Routes */}
       <Route path="/components-test" element={<ComponentTesting />} />
@@ -419,6 +422,54 @@ function App() {
           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <AdminFormBuilder />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Notification Templates - F50 */}
+      <Route
+        path="/admin/notification-templates"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminNotificationTemplates />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Send Notification - F51 */}
+      <Route
+        path="/admin/send-notification"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminSendNotification />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Notification Logs - F52 */}
+      <Route
+        path="/admin/notifications"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminNotificationLogs />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Banners - F53 */}
+      <Route
+        path="/admin/banners"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminBanners />
             </AdminLayout>
           </ProtectedRoute>
         }
