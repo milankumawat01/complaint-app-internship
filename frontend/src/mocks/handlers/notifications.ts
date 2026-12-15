@@ -46,6 +46,49 @@ type Banner = {
   is_active: boolean;
 };
 
+// Convert uploaded image into a browser-displayable Data URL.
+async function fileToDataUrl(file: File): Promise<string> {
+  const buffer = await file.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+
+  let binary = "";
+  const chunkSize = 0x8000;
+
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const chunk = bytes.subarray(
+      i,
+      Math.min(i + chunkSize, bytes.length),
+    );
+
+    binary += String.fromCharCode(...chunk);
+  }
+
+  return `data:${file.type};base64,${btoa(binary)}`;
+}
+
+// Placeholder image for the existing sample banner.
+const placeholderBannerImage =
+  "data:image/svg+xml;charset=UTF-8," +
+  encodeURIComponent(`
+    <svg xmlns="http://www.w3.org/2000/svg"
+      width="800" height="400" viewBox="0 0 800 400">
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#dbeafe"/>
+          <stop offset="100%" stop-color="#bfdbfe"/>
+        </linearGradient>
+      </defs>
+      <rect width="800" height="400" fill="url(#bg)"/>
+      <text x="400" y="190" text-anchor="middle"
+        font-family="Arial" font-size="48" font-weight="bold"
+        fill="#1e40af">Welcome</text>
+      <text x="400" y="245" text-anchor="middle"
+        font-family="Arial" font-size="24" fill="#1e40af">
+        Welcome to Complaint System
+      </text>
+    </svg>
+  `);
+
 const devices: Device[] = [
   {
     id: 1,
@@ -92,7 +135,7 @@ const banners: Banner[] = [
   {
     id: 1,
     title: "Welcome",
-    image_url: "/api/v1/files/banner1.jpg",
+    image_url: placeholderBannerImage,
     starts_on: "2026-11-27",
     ends_on: "2026-12-27",
     is_active: true,
@@ -101,6 +144,7 @@ const banners: Banner[] = [
 
 function getPagination(url: URL) {
   const page = Math.max(1, Number(url.searchParams.get("page") ?? 1));
+
   const pageSize = Math.min(
     100,
     Math.max(1, Number(url.searchParams.get("page_size") ?? 20)),
@@ -316,8 +360,10 @@ export const notificationsHandlers = [
       );
     }
 
+    const url = await fileToDataUrl(file);
+
     return HttpResponse.json(
-      { url: "/api/v1/files/notification1.jpg" },
+      { url },
       { status: 201 },
     );
   }),
@@ -339,12 +385,20 @@ export const notificationsHandlers = [
       );
     }
 
+    if (!file.type.startsWith("image/")) {
+      return HttpResponse.json(
+        { detail: "Please upload a valid image file" },
+        { status: 422 },
+      );
+    }
+
     const id = Math.max(0, ...banners.map((item) => item.id)) + 1;
+    const imageUrl = await fileToDataUrl(file);
 
     const banner: Banner = {
       id,
       title: String(formData.get("title") ?? "New Banner"),
-      image_url: `/api/v1/files/banner${id}.jpg`,
+      image_url: imageUrl,
       starts_on: String(formData.get("starts_on") ?? ""),
       ends_on: String(formData.get("ends_on") ?? ""),
       is_active: true,
