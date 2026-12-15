@@ -8,16 +8,53 @@ import {
   CheckCircle2,
   Boxes,
   Warehouse,
+  Plus,
+  Minus,
+  X,
 } from "lucide-react";
 
-import { getInventory } from "@/services/inventory.service";
-import type { Product } from "@/types/inventory.types";
+import {
+  getInventory,
+  addStock,
+  adjustStock,
+} from "@/services/inventory.service";
 
+import type { Product } from "@/types/inventory.types";
 import { useToast } from "@/components/ui/toast";
 
 const PAGE_SIZE = 100;
 
 type StockFilter = "ALL" | "IN_STOCK" | "LOW_STOCK";
+type ModalMode = "ADD" | "ADJUST";
+
+function getErrorMessage(error: unknown): string {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "response" in error
+  ) {
+    const response = (
+      error as {
+        response?: {
+          data?: {
+            detail?: string;
+            message?: string;
+          };
+        };
+      }
+    ).response;
+
+    return (
+      response?.data?.detail ||
+      response?.data?.message ||
+      "Something went wrong. Please try again."
+    );
+  }
+
+  return error instanceof Error
+    ? error.message
+    : "Something went wrong. Please try again.";
+}
 
 function AdminStockList() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -26,6 +63,13 @@ function AdminStockList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [total, setTotal] = useState(0);
+
+  const [modalMode, setModalMode] = useState<ModalMode | null>(null);
+  const [selectedProduct, setSelectedProduct] =
+    useState<Product | null>(null);
+  const [quantity, setQuantity] = useState("");
+  const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const { showToast } = useToast();
 
@@ -76,6 +120,80 @@ function AdminStockList() {
 
   const inStockCount = products.length - lowStockCount;
 
+  const openModal = (mode: ModalMode, product: Product) => {
+    setModalMode(mode);
+    setSelectedProduct(product);
+    setQuantity("");
+    setNote("");
+  };
+
+  const closeModal = () => {
+    if (saving) return;
+
+    setModalMode(null);
+    setSelectedProduct(null);
+    setQuantity("");
+    setNote("");
+  };
+
+  const handleStockSubmit = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ) => {
+    event.preventDefault();
+
+    if (!selectedProduct || !modalMode) return;
+
+    const parsedQuantity = Number(quantity);
+
+    if (!Number.isFinite(parsedQuantity) || parsedQuantity === 0) {
+      showToast("Please enter a valid non-zero quantity.", "error");
+      return;
+    }
+
+    if (modalMode === "ADD" && parsedQuantity < 0) {
+      showToast("Add stock quantity must be greater than zero.", "error");
+      return;
+    }
+
+    if (modalMode === "ADJUST" && !note.trim()) {
+      showToast("Note is required for stock adjustment.", "error");
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      const payload = {
+        product_id: selectedProduct.id,
+        quantity: parsedQuantity,
+        note: note.trim(),
+      };
+
+      if (modalMode === "ADD") {
+        await addStock(payload);
+        showToast("Stock added successfully.", "success");
+      } else {
+        await adjustStock({
+          ...payload,
+          note: note.trim(),
+        });
+        showToast("Stock adjusted successfully.", "success");
+      }
+
+      setModalMode(null);
+      setSelectedProduct(null);
+      setQuantity("");
+      setNote("");
+
+      await loadInventory();
+    } catch (err) {
+      console.error("Stock update failed:", err);
+      showToast(getErrorMessage(err), "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleRefresh = async () => {
     await loadInventory();
     showToast("Stock list refreshed successfully.", "success");
@@ -100,10 +218,7 @@ function AdminStockList() {
   if (error) {
     return (
       <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center">
-        <AlertTriangle
-          className="mx-auto text-red-500"
-          size={32}
-        />
+        <AlertTriangle className="mx-auto text-red-500" size={32} />
         <p className="mt-3 font-medium text-red-700">{error}</p>
         <button
           onClick={loadInventory}
@@ -124,7 +239,7 @@ function AdminStockList() {
             Stock List
           </h1>
           <p className="mt-1 text-sm text-gray-500">
-            View product stock quantities and identify products that need restocking.
+            View product stock quantities and manage inventory.
           </p>
         </div>
 
@@ -286,6 +401,9 @@ function AdminStockList() {
                     <th className="px-5 py-4 text-center font-semibold">
                       Stock Status
                     </th>
+                    <th className="px-5 py-4 text-right font-semibold">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
 
@@ -298,10 +416,7 @@ function AdminStockList() {
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
                           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50">
-                            <Package
-                              size={20}
-                              className="text-blue-600"
-                            />
+                            <Package size={20} className="text-blue-600" />
                           </div>
                           <div>
                             <p className="font-semibold text-gray-900">
@@ -347,6 +462,25 @@ function AdminStockList() {
                           </span>
                         )}
                       </td>
+
+                      <td className="px-5 py-4">
+                        <div className="flex justify-end gap-2">
+                          <button
+                            onClick={() => openModal("ADD", product)}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+                          >
+                            <Plus size={14} />
+                            Add
+                          </button>
+                          <button
+                            onClick={() => openModal("ADJUST", product)}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-600"
+                          >
+                            <Minus size={14} />
+                            Adjust
+                          </button>
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -363,10 +497,7 @@ function AdminStockList() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="rounded-lg bg-blue-50 p-2.5">
-                        <Package
-                          size={20}
-                          className="text-blue-600"
-                        />
+                        <Package size={20} className="text-blue-600" />
                       </div>
                       <div className="min-w-0">
                         <p className="truncate font-semibold text-gray-900">
@@ -391,28 +522,34 @@ function AdminStockList() {
 
                   <div className="mt-4 grid grid-cols-2 gap-3 border-t pt-3">
                     <div>
-                      <p className="text-xs text-gray-500">
-                        Current Stock
-                      </p>
-                      <p
-                        className={`mt-1 font-bold ${
-                          product.is_low
-                            ? "text-red-600"
-                            : "text-gray-900"
-                        }`}
-                      >
+                      <p className="text-xs text-gray-500">Current Stock</p>
+                      <p className="mt-1 font-bold text-gray-900">
                         {product.stock} {product.unit?.short_name}
                       </p>
                     </div>
-
                     <div>
-                      <p className="text-xs text-gray-500">
-                        Minimum Stock
-                      </p>
+                      <p className="text-xs text-gray-500">Minimum Stock</p>
                       <p className="mt-1 font-semibold text-gray-800">
                         {product.min_stock} {product.unit?.short_name}
                       </p>
                     </div>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-2 gap-2">
+                    <button
+                      onClick={() => openModal("ADD", product)}
+                      className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+                    >
+                      <Plus size={16} />
+                      Add Stock
+                    </button>
+                    <button
+                      onClick={() => openModal("ADJUST", product)}
+                      className="inline-flex items-center justify-center gap-2 rounded-lg bg-amber-500 px-3 py-2.5 text-sm font-semibold text-white hover:bg-amber-600"
+                    >
+                      <Minus size={16} />
+                      Adjust
+                    </button>
                   </div>
                 </div>
               ))}
@@ -420,6 +557,160 @@ function AdminStockList() {
           </>
         )}
       </section>
+
+      {/* Add / Adjust Stock Modal */}
+      {modalMode && selectedProduct && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeModal();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="stock-modal-title"
+            className="my-auto w-full max-w-lg rounded-2xl bg-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b px-6 py-5">
+              <div>
+                <h2
+                  id="stock-modal-title"
+                  className="text-xl font-bold text-gray-900"
+                >
+                  {modalMode === "ADD" ? "Add Stock" : "Adjust Stock"}
+                </h2>
+                <p className="mt-1 text-sm text-gray-500">
+                  {selectedProduct.name}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={closeModal}
+                disabled={saving}
+                className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50"
+                aria-label="Close modal"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleStockSubmit} className="space-y-5 p-6">
+              <div className="rounded-xl bg-gray-50 p-4">
+                <p className="text-sm text-gray-500">Current stock</p>
+                <p className="mt-1 text-2xl font-bold text-gray-900">
+                  {selectedProduct.stock}{" "}
+                  {selectedProduct.unit?.short_name}
+                </p>
+                <p className="mt-1 text-xs text-gray-500">
+                  Minimum stock: {selectedProduct.min_stock}{" "}
+                  {selectedProduct.unit?.short_name}
+                </p>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="stock-quantity"
+                  className="mb-2 block text-sm font-semibold text-gray-700"
+                >
+                  {modalMode === "ADD"
+                    ? "Quantity to add *"
+                    : "Adjustment quantity *"}
+                </label>
+
+                <input
+                  id="stock-quantity"
+                  type="number"
+                  step="any"
+                  required
+                  value={quantity}
+                  onChange={(event) => setQuantity(event.target.value)}
+                  placeholder={
+                    modalMode === "ADD"
+                      ? "Enter quantity to add"
+                      : "Example: 5 or -3"
+                  }
+                  className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+
+                {modalMode === "ADJUST" && (
+                  <p className="mt-2 text-xs text-gray-500">
+                    Use a positive number to increase stock and a negative
+                    number to decrease stock. Stock cannot go below zero.
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="stock-note"
+                  className="mb-2 block text-sm font-semibold text-gray-700"
+                >
+                  Note {modalMode === "ADJUST" ? "*" : "(Optional)"}
+                </label>
+
+                <textarea
+                  id="stock-note"
+                  rows={3}
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
+                  required={modalMode === "ADJUST"}
+                  placeholder={
+                    modalMode === "ADD"
+                      ? "Enter a note (optional)"
+                      : "Explain why stock is being adjusted"
+                  }
+                  className="w-full resize-none rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+                {modalMode === "ADJUST" && (
+                  <p className="mt-1 text-xs text-gray-500">
+                    A note is required for every stock adjustment.
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  disabled={saving}
+                  className="rounded-lg border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className={`inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${
+                    modalMode === "ADD"
+                      ? "bg-emerald-600 hover:bg-emerald-700"
+                      : "bg-amber-500 hover:bg-amber-600"
+                  }`}
+                >
+                  {saving ? (
+                    <>
+                      <RefreshCw size={16} className="animate-spin" />
+                      Saving...
+                    </>
+                  ) : modalMode === "ADD" ? (
+                    <>
+                      <Plus size={16} />
+                      Add Stock
+                    </>
+                  ) : (
+                    <>
+                      <Minus size={16} />
+                      Adjust Stock
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

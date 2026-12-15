@@ -30,14 +30,18 @@ export type InventoryListFilters = {
   page_size?: number;
 };
 
-// Get inventory dashboard statistics
+export type StockMutationPayload = {
+  product_id: number;
+  quantity: number;
+  note?: string;
+};
+
 export const getInventoryDashboard =
   async (): Promise<InventoryDashboardData> => {
     const response = await api.get("/admin/inventory/dashboard");
     return response.data;
   };
 
-// Get inventory stock list
 export const getInventory = async (
   filters: InventoryListFilters = {},
 ): Promise<InventoryListResponse> => {
@@ -48,7 +52,28 @@ export const getInventory = async (
   return response.data;
 };
 
-// Get low-stock products
+export const addStock = async (
+  payload: StockMutationPayload,
+): Promise<LedgerRow> => {
+  const response = await api.post(
+    "/admin/inventory/add-stock",
+    payload,
+  );
+
+  return response.data;
+};
+
+export const adjustStock = async (
+  payload: StockMutationPayload & { note: string },
+): Promise<LedgerRow> => {
+  const response = await api.post(
+    "/admin/inventory/adjust",
+    payload,
+  );
+
+  return response.data;
+};
+
 export const getLowStockProducts = async (): Promise<Product[]> => {
   const response = await api.get("/admin/inventory/low-stock");
   return response.data;
