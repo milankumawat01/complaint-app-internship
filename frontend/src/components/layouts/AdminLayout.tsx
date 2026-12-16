@@ -28,6 +28,7 @@ import {
   History,
   Image,
   PackageSearch,
+  AlertTriangle,
 } from "lucide-react";
 
 type AdminLayoutProps = {
@@ -64,6 +65,12 @@ function AdminLayout({ children }: AdminLayoutProps) {
       name: "Stock List",
       path: "/admin/inventory",
       icon: PackageSearch,
+    },
+    // Low Stock - F45
+    {
+      name: "Low Stock",
+      path: "/admin/inventory/low-stock",
+      icon: AlertTriangle,
     },
     {
       name: "Complaints",

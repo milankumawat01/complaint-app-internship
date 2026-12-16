@@ -38,8 +38,9 @@ import AdminTaskTemplates from "@/pages/AdminTaskTemplates";
 import AdminTaskAssignments from "@/pages/AdminTaskAssignments";
 import AdminExecutions from "@/pages/AdminExecutions";
 
-// Inventory - F43
+// Inventory - F43 and F45
 import AdminStockList from "@/pages/AdminStockList";
+import AdminLowStock from "@/pages/AdminLowStock";
 
 // Notifications and Banners - F50 to F53
 import AdminNotificationTemplates from "@/pages/AdminNotificationTemplates";
@@ -485,6 +486,18 @@ function App() {
           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <AdminStockList />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Low Stock - F45 */}
+      <Route
+        path="/admin/inventory/low-stock"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminLowStock />
             </AdminLayout>
           </ProtectedRoute>
         }
