@@ -14,6 +14,7 @@ import ResidentNewComplaint from "@/pages/ResidentNewComplaint";
 import TrackComplaint from "@/pages/TrackComplaint";
 import PublicComplaintForm from "@/pages/PublicComplaintForm";
 import PublicForm from "@/pages/PublicForm";
+import AdminIssuedHistory from "@/pages/AdminIssuedHistory";
 
 import AdminAdmins from "@/pages/AdminAdmins";
 import FormTesting from "@/pages/FormTesting";
@@ -498,6 +499,18 @@ function App() {
           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <AdminLowStock />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Issued History - F46 */}
+      <Route
+        path="/admin/inventory/issued-history"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminIssuedHistory />
             </AdminLayout>
           </ProtectedRoute>
         }

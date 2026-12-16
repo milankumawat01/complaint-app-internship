@@ -62,6 +62,11 @@ function AdminLayout({ children }: AdminLayoutProps) {
       icon: Warehouse,
     },
     {
+      name: "Issued History",
+      path: "/admin/inventory/issued-history",
+      icon: History,
+    },
+    {
       name: "Stock List",
       path: "/admin/inventory",
       icon: PackageSearch,
@@ -85,17 +90,17 @@ function AdminLayout({ children }: AdminLayoutProps) {
 
     ...(userRole === "super_admin"
       ? [
-          {
-            name: "Admins",
-            path: "/admin/admins",
-            icon: ShieldCheck,
-          },
-          {
-            name: "Reset Password",
-            path: "/admin/reset-password",
-            icon: KeyRound,
-          },
-        ]
+        {
+          name: "Admins",
+          path: "/admin/admins",
+          icon: ShieldCheck,
+        },
+        {
+          name: "Reset Password",
+          path: "/admin/reset-password",
+          icon: KeyRound,
+        },
+      ]
       : []),
 
     {
@@ -203,9 +208,8 @@ function AdminLayout({ children }: AdminLayoutProps) {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-64 flex-col overflow-hidden bg-slate-900 text-white transition-transform duration-300 md:translate-x-0 ${
-          drawerOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-64 flex-col overflow-hidden bg-slate-900 text-white transition-transform duration-300 md:translate-x-0 ${drawerOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
       >
         {/* Sidebar Header */}
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-700 px-6">
@@ -232,10 +236,9 @@ function AdminLayout({ children }: AdminLayoutProps) {
                 end={item.path === "/admin"}
                 onClick={() => setDrawerOpen(false)}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-lg px-4 py-3 transition ${
-                    isActive
-                      ? "bg-blue-600 text-white"
-                      : "text-slate-300 hover:bg-slate-800"
+                  `flex items-center gap-3 rounded-lg px-4 py-3 transition ${isActive
+                    ? "bg-blue-600 text-white"
+                    : "text-slate-300 hover:bg-slate-800"
                   }`
                 }
               >

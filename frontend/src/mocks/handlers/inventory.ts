@@ -130,13 +130,14 @@ const addLedgerRow = (
   quantity: number,
   type: string,
   note?: string,
+  staff: { id: number; name: string } | null = null,
 ) => {
   ledgerRows.push({
     id: nextLedgerId++,
     product: { id: product.id, name: product.name },
     quantity,
     type,
-    staff: null,
+    staff,
     admin: { id: 1, name: "Ravi Admin", role: "admin" },
     note: note ?? null,
     balance_after: product.stock,
@@ -485,13 +486,49 @@ export const inventoryHandlers = [
   ),
 
   // 111. Get issued history
-  http.get(`${BASE}/admin/inventory/issued-history`, ({ request }) => {
-    const filtered = ledgerRows.filter(
-      (row) => row.type === "ISSUE",
-    );
+http.get(`${BASE}/admin/inventory/issued-history`, ({ request }) => {
+  const url = new URL(request.url);
 
-    return HttpResponse.json(pageResponse(filtered, request));
-  }),
+  const staffId = url.searchParams.get("staff_id");
+  const productId = url.searchParams.get("product_id");
+  const from = url.searchParams.get("from");
+  const to = url.searchParams.get("to");
+  const search = url.searchParams.get("search")?.trim().toLowerCase() ?? "";
+
+  const filtered = ledgerRows.filter((row) => {
+    if (row.type !== "ISSUE") return false;
+
+    if (staffId && row.staff?.id !== Number(staffId)) return false;
+
+    if (productId && row.product.id !== Number(productId)) return false;
+
+    const recordDate = row.created_at.slice(0, 10);
+
+    if (from && recordDate < from) return false;
+    if (to && recordDate > to) return false;
+
+    const searchableText = [
+      row.product.name,
+      row.staff?.name ?? "",
+      row.admin?.name ?? "",
+      row.note ?? "",
+    ]
+      .join(" ")
+      .toLowerCase();
+
+    if (search && !searchableText.includes(search)) return false;
+
+    return true;
+  });
+
+  filtered.sort(
+    (a, b) =>
+      new Date(b.created_at).getTime() -
+      new Date(a.created_at).getTime(),
+  );
+
+  return HttpResponse.json(pageResponse(filtered, request));
+}),
 
   // 112. Get reject reasons
   http.get(`${BASE}/admin/reject-reasons`, () =>
@@ -652,7 +689,13 @@ export const inventoryHandlers = [
       item.admin = { id: 1, name: "Ravi Admin", role: "admin" };
       item.updated_at = new Date().toISOString();
 
-      addLedgerRow(product, -body.issued_qty, "ISSUE");
+      addLedgerRow(
+  product,
+  -body.issued_qty,
+  "ISSUE",
+  `Material issued to ${item.staff.name}`,
+  item.staff,
+);
 
       return HttpResponse.json(item);
     },
