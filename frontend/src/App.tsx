@@ -15,6 +15,7 @@ import TrackComplaint from "@/pages/TrackComplaint";
 import PublicComplaintForm from "@/pages/PublicComplaintForm";
 import PublicForm from "@/pages/PublicForm";
 import AdminIssuedHistory from "@/pages/AdminIssuedHistory";
+import AdminRejectReasons from "./pages/AdminRejectReasons";
 
 import AdminAdmins from "@/pages/AdminAdmins";
 import FormTesting from "@/pages/FormTesting";
@@ -39,11 +40,11 @@ import AdminTaskTemplates from "@/pages/AdminTaskTemplates";
 import AdminTaskAssignments from "@/pages/AdminTaskAssignments";
 import AdminExecutions from "@/pages/AdminExecutions";
 
-// Inventory - F43 and F45
+// Inventory
 import AdminStockList from "@/pages/AdminStockList";
 import AdminLowStock from "@/pages/AdminLowStock";
 
-// Notifications and Banners - F50 to F53
+// Notifications and Banners
 import AdminNotificationTemplates from "@/pages/AdminNotificationTemplates";
 import AdminSendNotification from "@/pages/AdminSendNotification";
 import AdminNotificationLogs from "@/pages/AdminNotificationLogs";
@@ -293,7 +294,7 @@ function App() {
         }
       />
 
-      {/* Public Complaint Form - F64 */}
+      {/* Public Complaint Form */}
       <Route
         path="/submit-complaint"
         element={
@@ -303,7 +304,7 @@ function App() {
         }
       />
 
-      {/* Public Dynamic Form - F72 */}
+      {/* Public Dynamic Form */}
       <Route path="/form/:id" element={<PublicForm />} />
 
       {/* Testing Routes */}
@@ -420,7 +421,7 @@ function App() {
         }
       />
 
-      {/* Form Builder - F59 */}
+      {/* Form Builder */}
       <Route
         path="/admin/forms"
         element={
@@ -432,7 +433,7 @@ function App() {
         }
       />
 
-      {/* Notification Templates - F50 */}
+      {/* Notification Templates */}
       <Route
         path="/admin/notification-templates"
         element={
@@ -444,7 +445,7 @@ function App() {
         }
       />
 
-      {/* Send Notification - F51 */}
+      {/* Send Notification */}
       <Route
         path="/admin/send-notification"
         element={
@@ -456,7 +457,7 @@ function App() {
         }
       />
 
-      {/* Notification Logs - F52 */}
+      {/* Notification Logs */}
       <Route
         path="/admin/notifications"
         element={
@@ -468,7 +469,7 @@ function App() {
         }
       />
 
-      {/* Banners - F53 */}
+      {/* Banners */}
       <Route
         path="/admin/banners"
         element={
@@ -480,7 +481,7 @@ function App() {
         }
       />
 
-      {/* Stock List - F43 */}
+      {/* Stock List */}
       <Route
         path="/admin/inventory"
         element={
@@ -492,7 +493,7 @@ function App() {
         }
       />
 
-      {/* Low Stock - F45 */}
+      {/* Low Stock */}
       <Route
         path="/admin/inventory/low-stock"
         element={
@@ -504,7 +505,7 @@ function App() {
         }
       />
 
-      {/* Issued History - F46 */}
+      {/* Issued History */}
       <Route
         path="/admin/inventory/issued-history"
         element={
@@ -516,7 +517,19 @@ function App() {
         }
       />
 
-      {/* Executions Review - F36 */}
+      {/* Reject Reasons - F47 */}
+      <Route
+        path="/admin/reject-reasons"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminRejectReasons />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Executions Review */}
       <Route
         path="/admin/executions"
         element={
@@ -658,7 +671,7 @@ function App() {
         }
       />
 
-      {/* Resident Dashboard - Redirect to Profile */}
+      {/* Resident Dashboard */}
       <Route
         path="/resident"
         element={
@@ -668,7 +681,7 @@ function App() {
         }
       />
 
-      {/* Resident New Complaint - F71 */}
+      {/* Resident New Complaint */}
       <Route
         path="/resident/new-complaint"
         element={
@@ -678,7 +691,7 @@ function App() {
         }
       />
 
-      {/* Resident Profile - F67 */}
+      {/* Resident Profile */}
       <Route
         path="/resident/profile"
         element={
@@ -688,7 +701,7 @@ function App() {
         }
       />
 
-      {/* My Complaints - F68 */}
+      {/* My Complaints */}
       <Route
         path="/resident/complaints"
         element={
@@ -698,7 +711,7 @@ function App() {
         }
       />
 
-      {/* Resident Complaint Details - F69 */}
+      {/* Resident Complaint Details */}
       <Route
         path="/resident/complaints/:id"
         element={
