@@ -39,6 +39,7 @@ import AdminComplaints from "@/pages/AdminComplaints";
 import AdminTaskTemplates from "@/pages/AdminTaskTemplates";
 import AdminTaskAssignments from "@/pages/AdminTaskAssignments";
 import AdminExecutions from "@/pages/AdminExecutions";
+import AdminMaterialRequests from "./pages/AdminMaterialRequests";
 
 // Inventory
 import AdminStockList from "@/pages/AdminStockList";
@@ -512,6 +513,18 @@ function App() {
           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <AdminIssuedHistory />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+            {/* Material Requests - F48 */}
+      <Route
+        path="/admin/material-requests"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminMaterialRequests />
             </AdminLayout>
           </ProtectedRoute>
         }

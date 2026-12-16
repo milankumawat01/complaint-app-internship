@@ -62,6 +62,11 @@ function AdminLayout({ children }: AdminLayoutProps) {
       icon: Warehouse,
     },
     {
+      name: "Material Requests",
+      path: "/admin/material-requests",
+      icon: ClipboardList,
+    },
+    {
       name: "Issued History",
       path: "/admin/inventory/issued-history",
       icon: History,
@@ -71,11 +76,15 @@ function AdminLayout({ children }: AdminLayoutProps) {
       path: "/admin/inventory",
       icon: PackageSearch,
     },
-    // Low Stock - F45
     {
       name: "Low Stock",
       path: "/admin/inventory/low-stock",
       icon: AlertTriangle,
+    },
+    {
+      name: "Reject Reasons",
+      path: "/admin/reject-reasons",
+      icon: Tags,
     },
     {
       name: "Complaints",
@@ -90,17 +99,17 @@ function AdminLayout({ children }: AdminLayoutProps) {
 
     ...(userRole === "super_admin"
       ? [
-        {
-          name: "Admins",
-          path: "/admin/admins",
-          icon: ShieldCheck,
-        },
-        {
-          name: "Reset Password",
-          path: "/admin/reset-password",
-          icon: KeyRound,
-        },
-      ]
+          {
+            name: "Admins",
+            path: "/admin/admins",
+            icon: ShieldCheck,
+          },
+          {
+            name: "Reset Password",
+            path: "/admin/reset-password",
+            icon: KeyRound,
+          },
+        ]
       : []),
 
     {
@@ -123,42 +132,31 @@ function AdminLayout({ children }: AdminLayoutProps) {
       path: "/admin/task-assignments",
       icon: ClipboardList,
     },
-
-    // Form Builder
     {
       name: "Form Builder",
       path: "/admin/forms",
       icon: FileText,
     },
-
-    // Notification Templates - F50
     {
       name: "Notification Templates",
       path: "/admin/notification-templates",
       icon: BellRing,
     },
-
-    // Send Notification - F51
     {
       name: "Send Notification",
       path: "/admin/send-notification",
       icon: Send,
     },
-
-    // Notification Logs - F52
     {
       name: "Notification Logs",
       path: "/admin/notifications",
       icon: History,
     },
-
-    // Banners - F53
     {
       name: "Banners",
       path: "/admin/banners",
       icon: Image,
     },
-
     {
       name: "Executions Review",
       path: "/admin/executions",
@@ -208,8 +206,9 @@ function AdminLayout({ children }: AdminLayoutProps) {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-64 flex-col overflow-hidden bg-slate-900 text-white transition-transform duration-300 md:translate-x-0 ${drawerOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-64 flex-col overflow-hidden bg-slate-900 text-white transition-transform duration-300 md:translate-x-0 ${
+          drawerOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
       >
         {/* Sidebar Header */}
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-700 px-6">
@@ -236,9 +235,10 @@ function AdminLayout({ children }: AdminLayoutProps) {
                 end={item.path === "/admin"}
                 onClick={() => setDrawerOpen(false)}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-lg px-4 py-3 transition ${isActive
-                    ? "bg-blue-600 text-white"
-                    : "text-slate-300 hover:bg-slate-800"
+                  `flex items-center gap-3 rounded-lg px-4 py-3 transition ${
+                    isActive
+                      ? "bg-blue-600 text-white"
+                      : "text-slate-300 hover:bg-slate-800"
                   }`
                 }
               >
