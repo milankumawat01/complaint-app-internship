@@ -1,6 +1,11 @@
 
 import { useEffect, useState } from "react";
-import { RefreshCw, FilterX, UserRound } from "lucide-react";
+import {
+  RefreshCw,
+  FilterX,
+  UserRound,
+  FileSpreadsheet,
+} from "lucide-react";
 
 import DataTable from "@/components/DataTable";
 import ErrorState from "@/components/ErrorState";
@@ -15,6 +20,11 @@ import {
 } from "@/services/complaints.service";
 
 import { getStaff } from "@/services/staff.service";
+
+import {
+  fetchAllPages,
+  exportToExcel,
+} from "@/lib/excel-export";
 
 import type {
   Complaint,
@@ -127,6 +137,7 @@ export default function AdminComplaints() {
   const [total, setTotal] = useState(0);
 
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -151,6 +162,7 @@ export default function AdminComplaints() {
 
         if (active) {
           setComplaintTypes(typesResponse);
+
           setStaffOptions(
             staffResponse.items.map((staff) => ({
               id: staff.id,
@@ -234,6 +246,52 @@ export default function AdminComplaints() {
     setFrom("");
     setTo("");
     setPage(1);
+  };
+
+  // F57: Export all filtered complaints to Excel
+  const handleExport = async () => {
+    try {
+      setExporting(true);
+
+      const filters = {
+        search: search.trim() || undefined,
+        status: status === "ALL" ? undefined : status,
+        type_id: typeId ? Number(typeId) : undefined,
+        staff_id: staffId ? Number(staffId) : undefined,
+        from: from || undefined,
+        to: to || undefined,
+      };
+
+      const allComplaints = await fetchAllPages(
+        (exportPage, pageSize) =>
+          getComplaints({
+            ...filters,
+            page: exportPage,
+            page_size: pageSize,
+          }),
+      );
+
+      exportToExcel(
+        allComplaints.map((item) => ({
+          "Complaint ID": item.number,
+          Resident: item.resident_name,
+          Contact: item.resident_contact,
+          Category: item.type?.name ?? "-",
+          Location: item.block || "-",
+          "Assigned Staff": item.staff?.name ?? "Not assigned",
+          Status: getStatusLabel(item.status),
+          "Created Date": formatDate(item.created_at),
+          Description: item.description ?? "-",
+        })),
+        "complaints.xlsx",
+        "Complaints",
+      );
+    } catch (err) {
+      console.error("Complaint export failed:", err);
+      window.alert("Unable to export complaints. Please try again.");
+    } finally {
+      setExporting(false);
+    }
   };
 
   // F27: Refresh list after successful assignment
@@ -397,7 +455,7 @@ export default function AdminComplaints() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-6">
       {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -409,18 +467,32 @@ export default function AdminComplaints() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setRefreshKey((current) => current + 1)}
-          disabled={loading}
-          className="flex items-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
-        >
-          <RefreshCw
-            size={16}
-            className={loading ? "animate-spin" : ""}
-          />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* F57: Export Excel */}
+          <button
+            type="button"
+            onClick={() => void handleExport()}
+            disabled={exporting || loading || total === 0}
+            className="flex items-center gap-2 rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <FileSpreadsheet size={16} />
+            {exporting ? "Exporting..." : "Export Excel"}
+          </button>
+
+          {/* Refresh */}
+          <button
+            type="button"
+            onClick={() => setRefreshKey((current) => current + 1)}
+            disabled={loading}
+            className="flex items-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
+          >
+            <RefreshCw
+              size={16}
+              className={loading ? "animate-spin" : ""}
+            />
+            Refresh
+          </button>
+        </div>
       </div>
 
       {/* Status Tabs with Counts */}

@@ -7,6 +7,7 @@ import {
   Image as ImageIcon,
   Eye,
   ClipboardList,
+  FileSpreadsheet,
 } from "lucide-react";
 
 import {
@@ -21,6 +22,11 @@ import {
 
 import type { TaskExecution } from "@/types/execution.types";
 import ErrorState from "@/components/ErrorState";
+
+import {
+  fetchAllPages,
+  exportToExcel,
+} from "@/lib/excel-export";
 
 const PAGE_SIZE = 10;
 
@@ -118,6 +124,7 @@ export default function AdminExecutions() {
 
   const [items, setItems] = useState<TaskExecution[]>([]);
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState(false);
 
   const [staffOptions, setStaffOptions] = useState<Staff[]>([]);
@@ -171,6 +178,7 @@ export default function AdminExecutions() {
     };
   }, []);
 
+  // Validate AI score range.
   const scoreRangeInvalid =
     minScore !== "" &&
     maxScore !== "" &&
@@ -186,8 +194,10 @@ export default function AdminExecutions() {
         Number(maxScore) < 0 ||
         Number(maxScore) > 100));
 
+  // Validate date range.
   const dateRangeInvalid = from !== "" && to !== "" && from > to;
 
+  // Load executions.
   const loadExecutions = useCallback(async () => {
     if (scoreRangeInvalid || scoreValueInvalid || dateRangeInvalid) {
       setItems([]);
@@ -243,6 +253,7 @@ export default function AdminExecutions() {
     void loadExecutions();
   }, [loadExecutions]);
 
+  // Clear all filters.
   const clearFilters = () => {
     setSearch("");
     setStatus("");
@@ -252,6 +263,66 @@ export default function AdminExecutions() {
     setMinScore("");
     setMaxScore("");
     setPage(1);
+  };
+
+  // F57: Export all filtered executions to Excel.
+  const handleExport = async () => {
+    if (scoreRangeInvalid || scoreValueInvalid || dateRangeInvalid) {
+      window.alert("Please correct the filters before exporting.");
+      return;
+    }
+
+    try {
+      setExporting(true);
+
+      const filters: ExecutionFilters = {
+        search: search.trim() || undefined,
+        status: status || undefined,
+        staff_id: staffId ? Number(staffId) : undefined,
+        from: from || undefined,
+        to: to || undefined,
+        min_score: minScore !== "" ? Number(minScore) : undefined,
+        max_score: maxScore !== "" ? Number(maxScore) : undefined,
+      };
+
+      const allExecutions = await fetchAllPages(
+        (exportPage, pageSize) =>
+          getTaskExecutions({
+            ...filters,
+            page: exportPage,
+            page_size: pageSize,
+          }),
+      );
+
+      exportToExcel(
+        allExecutions.map((item) => ({
+          "Execution ID": item.id,
+          "Task Name": item.assignment.template?.name ?? "Task",
+          "Staff Name": item.staff?.name ?? "-",
+          "Staff ID": item.staff?.id ?? "-",
+          Date: formatDate(item.assignment.date),
+          Status: item.status,
+          "AI Score": item.ai?.score ?? "Not scored",
+          "Before Photos": item.images
+            .filter((image) => image.type === "BEFORE")
+            .map((image) => image.url)
+            .join(", "),
+          "After Photos": item.images
+            .filter((image) => image.type === "AFTER")
+            .map((image) => image.url)
+            .join(", "),
+          "Started At": item.started_at ?? "-",
+          "Completed At": item.completed_at ?? "-",
+        })),
+        "executions.xlsx",
+        "Executions",
+      );
+    } catch (error) {
+      console.error("Execution export failed:", error);
+      window.alert("Unable to export executions. Please try again.");
+    } finally {
+      setExporting(false);
+    }
   };
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -291,18 +362,44 @@ export default function AdminExecutions() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void loadExecutions()}
-          disabled={loading || scoreRangeInvalid || scoreValueInvalid || dateRangeInvalid}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-        >
-          <RefreshCw
-            size={16}
-            className={loading ? "animate-spin" : ""}
-          />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* F57: Export Excel */}
+          <button
+            type="button"
+            onClick={() => void handleExport()}
+            disabled={
+              exporting ||
+              loading ||
+              total === 0 ||
+              scoreRangeInvalid ||
+              scoreValueInvalid ||
+              dateRangeInvalid
+            }
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          >
+            <FileSpreadsheet size={16} />
+            {exporting ? "Exporting..." : "Export Excel"}
+          </button>
+
+          {/* Refresh */}
+          <button
+            type="button"
+            onClick={() => void loadExecutions()}
+            disabled={
+              loading ||
+              scoreRangeInvalid ||
+              scoreValueInvalid ||
+              dateRangeInvalid
+            }
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          >
+            <RefreshCw
+              size={16}
+              className={loading ? "animate-spin" : ""}
+            />
+            Refresh
+          </button>
+        </div>
       </div>
 
       {/* Statistics */}

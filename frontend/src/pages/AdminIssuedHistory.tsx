@@ -11,6 +11,7 @@ import {
   UserRound,
   ChevronLeft,
   ChevronRight,
+  FileSpreadsheet,
 } from "lucide-react";
 
 import {
@@ -22,7 +23,10 @@ import { getStaff } from "@/services/staff.service";
 import type { LedgerRow, Product } from "@/types/inventory.types";
 import type { Staff } from "@/services/staff.service";
 
+import { fetchAllPages, exportToExcel } from "@/lib/excel-export";
+
 const PAGE_SIZE = 10;
+const EXPORT_PAGE_SIZE = 100;
 
 function formatDate(value: string) {
   const date = new Date(value);
@@ -74,6 +78,7 @@ export default function AdminIssuedHistory() {
 
   const [loading, setLoading] = useState(true);
   const [optionsLoading, setOptionsLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState("");
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -81,6 +86,25 @@ export default function AdminIssuedHistory() {
   const productMap = useMemo(
     () => new Map(products.map((product) => [product.id, product])),
     [products],
+  );
+
+  // Build filters used by both table and Excel export.
+  const buildFilters = useCallback(
+    (currentPage: number, pageSize: number): IssuedHistoryFilters => {
+      const filters: IssuedHistoryFilters = {
+        page: currentPage,
+        page_size: pageSize,
+      };
+
+      if (staffId) filters.staff_id = Number(staffId);
+      if (productId) filters.product_id = Number(productId);
+      if (fromDate) filters.from = fromDate;
+      if (toDate) filters.to = toDate;
+      if (search.trim()) filters.search = search.trim();
+
+      return filters;
+    },
+    [staffId, productId, fromDate, toDate, search],
   );
 
   const loadOptions = useCallback(async () => {
@@ -106,17 +130,7 @@ export default function AdminIssuedHistory() {
     setError("");
 
     try {
-      const filters: IssuedHistoryFilters = {
-        page,
-        page_size: PAGE_SIZE,
-      };
-
-      if (staffId) filters.staff_id = Number(staffId);
-      if (productId) filters.product_id = Number(productId);
-      if (fromDate) filters.from = fromDate;
-      if (toDate) filters.to = toDate;
-      if (search.trim()) filters.search = search.trim();
-
+      const filters = buildFilters(page, PAGE_SIZE);
       const response = await getIssuedHistory(filters);
 
       setRecords(response.items);
@@ -128,7 +142,7 @@ export default function AdminIssuedHistory() {
     } finally {
       setLoading(false);
     }
-  }, [page, staffId, productId, fromDate, toDate, search]);
+  }, [page, buildFilters]);
 
   useEffect(() => {
     void loadOptions();
@@ -137,6 +151,60 @@ export default function AdminIssuedHistory() {
   useEffect(() => {
     void loadHistory();
   }, [loadHistory]);
+
+  // Export all records matching current filters.
+  const handleExport = async () => {
+    setExporting(true);
+    setError("");
+
+    try {
+      const allRecords = await fetchAllPages(
+        async (currentPage, pageSize) => {
+          const response = await getIssuedHistory(
+            buildFilters(currentPage, pageSize),
+          );
+
+          return {
+            items: response.items,
+            total: response.total,
+          };
+        },
+        EXPORT_PAGE_SIZE,
+      );
+
+      const excelRows = allRecords.map((record) => {
+        const product = productMap.get(record.product.id);
+
+        return {
+          "Record ID": record.id,
+          "Date & Time": formatDate(record.created_at),
+          "Product ID": record.product.id,
+          "Product Name": record.product.name,
+          "Staff ID": record.staff?.id ?? "-",
+          "Staff Name": record.staff?.name ?? "Staff not recorded",
+          "Issued Quantity": Math.abs(record.quantity),
+          Unit: product?.unit.short_name ?? "",
+          "Issued By": record.admin?.name ?? "-",
+          "Balance After": record.balance_after,
+          "Note": record.note || "-",
+        };
+      });
+
+      exportToExcel(
+        excelRows,
+        `issued-history-${new Date().toISOString().slice(0, 10)}.xlsx`,
+        "Issued History",
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to export issued history. Please try again.",
+      );
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const resetFilters = () => {
     setStaffId("");
@@ -175,15 +243,30 @@ export default function AdminIssuedHistory() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void loadHistory()}
-          disabled={loading}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleExport()}
+            disabled={exporting || loading || total === 0}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <FileSpreadsheet size={17} />
+            {exporting ? "Exporting..." : "Export Excel"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void loadHistory()}
+            disabled={loading || exporting}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <RefreshCw
+              size={16}
+              className={loading ? "animate-spin" : ""}
+            />
+            Refresh
+          </button>
+        </div>
       </div>
 
       {/* Summary */}
@@ -386,7 +469,7 @@ export default function AdminIssuedHistory() {
           <table className="w-full min-w-[950px] text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
-                <th className="px-5 py-4 font-semibold">Date & Time</th>
+                <th className="px-5 py-4 font-semibold">Date &amp; Time</th>
                 <th className="px-5 py-4 font-semibold">Product</th>
                 <th className="px-5 py-4 font-semibold">Staff</th>
                 <th className="px-5 py-4 font-semibold">Issued Qty</th>
@@ -399,8 +482,14 @@ export default function AdminIssuedHistory() {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-14 text-center text-slate-500">
-                    <RefreshCw size={22} className="mx-auto mb-3 animate-spin" />
+                  <td
+                    colSpan={7}
+                    className="px-5 py-14 text-center text-slate-500"
+                  >
+                    <RefreshCw
+                      size={22}
+                      className="mx-auto mb-3 animate-spin"
+                    />
                     Loading issued history...
                   </td>
                 </tr>
