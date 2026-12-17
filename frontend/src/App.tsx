@@ -17,6 +17,7 @@ import PublicForm from "@/pages/PublicForm";
 import AdminIssuedHistory from "@/pages/AdminIssuedHistory";
 import AdminRejectReasons from "./pages/AdminRejectReasons";
 import AdminDashboard from "@/pages/AdminDashboard";
+import AdminTaskDashboard from "@/pages/AdminTaskDashboard";
 import AdminAdmins from "@/pages/AdminAdmins";
 import FormTesting from "@/pages/FormTesting";
 import AdminFormBuilder from "@/pages/AdminFormBuilder";
@@ -322,6 +323,18 @@ function App() {
           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <Admin />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Task Dashboard - F55 */}
+      <Route
+        path="/admin/task-dashboard"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminTaskDashboard />
             </AdminLayout>
           </ProtectedRoute>
         }

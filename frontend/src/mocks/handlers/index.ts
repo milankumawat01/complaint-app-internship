@@ -18,9 +18,12 @@ export const handlers = [
   ...locationsHandlers,
   ...complaintsHandlers,
   ...tasksHandlers,
+
+  // Register dashboard routes before dynamic execution :id routes
+  ...dashboardsHandlers,
+
   ...executionsHandlers,
   ...inventoryHandlers,
   ...notificationsHandlers,
-  ...dashboardsHandlers,
   ...formsHandlers,
 ];

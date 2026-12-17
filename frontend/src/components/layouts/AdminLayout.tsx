@@ -133,6 +133,11 @@ function AdminLayout({ children }: AdminLayoutProps) {
       icon: ClipboardList,
     },
     {
+      name: "Task Dashboard",
+      path: "/admin/task-dashboard",
+      icon: Activity,
+    },
+    {
       name: "Form Builder",
       path: "/admin/forms",
       icon: FileText,
