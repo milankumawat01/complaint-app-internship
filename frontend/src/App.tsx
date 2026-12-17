@@ -16,7 +16,7 @@ import PublicComplaintForm from "@/pages/PublicComplaintForm";
 import PublicForm from "@/pages/PublicForm";
 import AdminIssuedHistory from "@/pages/AdminIssuedHistory";
 import AdminRejectReasons from "./pages/AdminRejectReasons";
-
+import AdminDashboard from "@/pages/AdminDashboard";
 import AdminAdmins from "@/pages/AdminAdmins";
 import FormTesting from "@/pages/FormTesting";
 import AdminFormBuilder from "@/pages/AdminFormBuilder";
@@ -256,8 +256,9 @@ function ComponentTesting() {
   );
 }
 
+// Admin Dashboard
 function Admin() {
-  return <h1 className="text-3xl font-bold">Admin Dashboard</h1>;
+  return <AdminDashboard />;
 }
 
 function SuperAdmin() {
@@ -314,7 +315,7 @@ function App() {
       <Route path="/image-viewer-test" element={<ImageViewerTesting />} />
       <Route path="/utils-test" element={<UtilsTesting />} />
 
-      {/* Admin Dashboard */}
+      {/* Admin Dashboard - F54 */}
       <Route
         path="/admin"
         element={
@@ -518,7 +519,7 @@ function App() {
         }
       />
 
-            {/* Material Requests - F48 */}
+      {/* Material Requests - F48 */}
       <Route
         path="/admin/material-requests"
         element={
