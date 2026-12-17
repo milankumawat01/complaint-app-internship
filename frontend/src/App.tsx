@@ -24,6 +24,7 @@ import FormTesting from "@/pages/FormTesting";
 import AdminFormBuilder from "@/pages/AdminFormBuilder";
 import AdminForms from "@/pages/AdminForms";
 import AdminFormResponses from "@/pages/AdminFormResponses";
+import AdminContactMessages from "@/pages/AdminContactMessages";
 import ImageViewerTesting from "@/pages/ImageViewerTesting";
 import ChangePassword from "@/pages/ChangePassword";
 import MyProfile from "@/pages/MyProfile";
@@ -472,6 +473,18 @@ function App() {
           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
               <AdminFormResponses />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Contact Messages - F61 */}
+      <Route
+        path="/admin/contact-messages"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminContactMessages />
             </AdminLayout>
           </ProtectedRoute>
         }
