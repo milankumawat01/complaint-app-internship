@@ -3,7 +3,7 @@ from sqlalchemy import select
 from fastapi import HTTPException
 from app.modules.locations.models import Location, SubLocation, TimeSlot
 from app.modules.locations.schemas import LocationCreate, LocationUpdate, SubLocationCreate, SubLocationUpdate, TimeSlotCreate, TimeSlotUpdate
-from app.core.pagination import paginate
+from backend.app.core.pagination import paginate
 
 async def create_location(db: AsyncSession, data: LocationCreate):
     new_loc = Location(**data.model_dump())

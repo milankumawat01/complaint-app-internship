@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from datetime import date
 from app.modules.task_assignments.models import TaskAssignment
 from app.modules.task_assignments.schemas import TaskAssignmentCreate, TaskAssignmentBulkCreate, TaskAssignmentUpdate
-from app.core.pagination import paginate
+from backend.app.core.pagination import paginate
 
 async def create_task_assignment(db: AsyncSession, data: TaskAssignmentCreate):
     new_assignment = TaskAssignment(**data.model_dump())

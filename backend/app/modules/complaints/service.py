@@ -9,7 +9,7 @@ from app.modules.complaints.models import Complaint, ComplaintType
 from app.modules.complaints.schemas import ComplaintCreate, ComplaintTypeCreate, ComplaintUpdate, ComplaintAssign
 from app.modules.staff.models import Staff
 from app.modules.locations.models import SubLocation
-from app.core.pagination import paginate
+from backend.app.core.pagination import paginate
 
 async def create_complaint_type(db: AsyncSession, data: ComplaintTypeCreate):
     new_type = ComplaintType(name=data.name)

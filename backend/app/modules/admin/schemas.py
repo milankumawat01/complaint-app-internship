@@ -15,9 +15,8 @@ class AdminResponse(BaseModel):
     email: str
     role: str
     is_active: bool
-
     class Config:
-        from_attributes = True 
+        from_attributes = True
 
 class PasswordReset(BaseModel):
     new_password: str

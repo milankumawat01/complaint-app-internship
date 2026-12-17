@@ -1,16 +1,15 @@
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import Column, Integer, String, JSON, DateTime, func
+from sqlalchemy import String, JSON
+from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
+from sqlalchemy.ext.asyncio import AsyncSession
 
 class Event(Base):
-    _tablename_ = "events"
-    id = Column(Integer, primary_key=True)
-    who = Column(String)
-    action = Column(String)
-    entity = Column(String)
-    entity_id = Column(Integer)
-    data = Column(JSON)
-    created_at = Column(DateTime, server_default=func.now())
+    __tablename__ = "events"
+    who: Mapped[str] = mapped_column(String(255))
+    action: Mapped[str] = mapped_column(String(255))
+    entity: Mapped[str] = mapped_column(String(255))
+    entity_id: Mapped[int] = mapped_column()
+    data: Mapped[dict] = mapped_column(JSON, nullable=True)
 
 async def log_event(db: AsyncSession, who: str, action: str, entity: str, entity_id: int, data: dict = {}):
     event = Event(who=who, action=action, entity=entity, entity_id=entity_id, data=data)
