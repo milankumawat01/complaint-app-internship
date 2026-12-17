@@ -261,9 +261,9 @@ export const inventoryHandlers = [
     return product
       ? HttpResponse.json(product)
       : HttpResponse.json(
-          { detail: "Product not found" },
-          { status: 404 },
-        );
+        { detail: "Product not found" },
+        { status: 404 },
+      );
   }),
 
   // 103. Update product
@@ -486,49 +486,49 @@ export const inventoryHandlers = [
   ),
 
   // 111. Get issued history
-http.get(`${BASE}/admin/inventory/issued-history`, ({ request }) => {
-  const url = new URL(request.url);
+  http.get(`${BASE}/admin/inventory/issued-history`, ({ request }) => {
+    const url = new URL(request.url);
 
-  const staffId = url.searchParams.get("staff_id");
-  const productId = url.searchParams.get("product_id");
-  const from = url.searchParams.get("from");
-  const to = url.searchParams.get("to");
-  const search = url.searchParams.get("search")?.trim().toLowerCase() ?? "";
+    const staffId = url.searchParams.get("staff_id");
+    const productId = url.searchParams.get("product_id");
+    const from = url.searchParams.get("from");
+    const to = url.searchParams.get("to");
+    const search = url.searchParams.get("search")?.trim().toLowerCase() ?? "";
 
-  const filtered = ledgerRows.filter((row) => {
-    if (row.type !== "ISSUE") return false;
+    const filtered = ledgerRows.filter((row) => {
+      if (row.type !== "ISSUE") return false;
 
-    if (staffId && row.staff?.id !== Number(staffId)) return false;
+      if (staffId && row.staff?.id !== Number(staffId)) return false;
 
-    if (productId && row.product.id !== Number(productId)) return false;
+      if (productId && row.product.id !== Number(productId)) return false;
 
-    const recordDate = row.created_at.slice(0, 10);
+      const recordDate = row.created_at.slice(0, 10);
 
-    if (from && recordDate < from) return false;
-    if (to && recordDate > to) return false;
+      if (from && recordDate < from) return false;
+      if (to && recordDate > to) return false;
 
-    const searchableText = [
-      row.product.name,
-      row.staff?.name ?? "",
-      row.admin?.name ?? "",
-      row.note ?? "",
-    ]
-      .join(" ")
-      .toLowerCase();
+      const searchableText = [
+        row.product.name,
+        row.staff?.name ?? "",
+        row.admin?.name ?? "",
+        row.note ?? "",
+      ]
+        .join(" ")
+        .toLowerCase();
 
-    if (search && !searchableText.includes(search)) return false;
+      if (search && !searchableText.includes(search)) return false;
 
-    return true;
-  });
+      return true;
+    });
 
-  filtered.sort(
-    (a, b) =>
-      new Date(b.created_at).getTime() -
-      new Date(a.created_at).getTime(),
-  );
+    filtered.sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() -
+        new Date(a.created_at).getTime(),
+    );
 
-  return HttpResponse.json(pageResponse(filtered, request));
-}),
+    return HttpResponse.json(pageResponse(filtered, request));
+  }),
 
   // 112. Get reject reasons
   http.get(`${BASE}/admin/reject-reasons`, () =>
@@ -690,12 +690,12 @@ http.get(`${BASE}/admin/inventory/issued-history`, ({ request }) => {
       item.updated_at = new Date().toISOString();
 
       addLedgerRow(
-  product,
-  -body.issued_qty,
-  "ISSUE",
-  `Material issued to ${item.staff.name}`,
-  item.staff,
-);
+        product,
+        -body.issued_qty,
+        "ISSUE",
+        `Material issued to ${item.staff.name}`,
+        item.staff,
+      );
 
       return HttpResponse.json(item);
     },
