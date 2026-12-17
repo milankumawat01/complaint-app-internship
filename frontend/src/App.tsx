@@ -1,7 +1,20 @@
 
 import { useState } from "react";
 import { Routes, Route, Link, Navigate } from "react-router-dom";
-import { ShieldCheck } from "lucide-react";
+import {
+  ShieldCheck,
+  ClipboardList,
+  SearchCheck,
+  CheckCircle2,
+  Clock3,
+  BellRing,
+  Users,
+  ArrowRight,
+  FileText,
+  MessageSquare,
+  Headphones,
+  LockKeyhole,
+} from "lucide-react";
 
 import Login from "@/pages/Login";
 import ResidentLogin from "@/pages/ResidentLogin";
@@ -69,79 +82,344 @@ import Drawer from "@/components/ui/drawer";
 import Confirm from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
 
-// Home Page
+// Landing Page - F63
 function Home() {
+  const steps = [
+    {
+      number: "01",
+      icon: ClipboardList,
+      title: "Submit Your Complaint",
+      description:
+        "Fill out a simple complaint form with the details of your issue. Add the relevant information so the team can understand your concern.",
+    },
+    {
+      number: "02",
+      icon: SearchCheck,
+      title: "Track Your Complaint",
+      description:
+        "Use your complaint number to check the latest status and follow the progress of your submitted complaint.",
+    },
+    {
+      number: "03",
+      icon: CheckCircle2,
+      title: "Get Your Resolution",
+      description:
+        "The concerned team reviews your complaint, takes action, and updates you when the issue is resolved.",
+    },
+  ];
+
+  const features = [
+    {
+      icon: Clock3,
+      title: "Easy Complaint Submission",
+      description:
+        "Submit your complaints through a simple and user-friendly online form.",
+    },
+    {
+      icon: SearchCheck,
+      title: "Real-Time Status Tracking",
+      description:
+        "Check complaint progress and stay informed about its current status.",
+    },
+    {
+      icon: BellRing,
+      title: "Status Updates",
+      description:
+        "Stay updated as your complaint moves through the resolution process.",
+    },
+    {
+      icon: Users,
+      title: "Centralized Management",
+      description:
+        "Complaints are organized so the concerned team can review and manage them.",
+    },
+    {
+      icon: LockKeyhole,
+      title: "Secure Access",
+      description:
+        "Dedicated access for residents, staff, and administrators.",
+    },
+    {
+      icon: Headphones,
+      title: "Transparent Process",
+      description:
+        "Follow a clear process from complaint submission to final resolution.",
+    },
+  ];
+
   return (
     <PublicLayout>
-      <section className="bg-gradient-to-br from-blue-50 via-white to-indigo-50">
-        <div className="mx-auto grid min-h-[560px] max-w-7xl items-center gap-12 px-4 py-20 sm:px-6 md:grid-cols-2 lg:px-8">
-          <div>
-            <span className="inline-flex rounded-full bg-blue-100 px-4 py-2 text-sm font-semibold text-blue-700">
-              Complaint Management System
-            </span>
+      {/* Hero Section */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-blue-50 via-white to-indigo-50">
+        <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-blue-200/30 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-indigo-200/30 blur-3xl" />
 
-            <h1 className="mt-6 text-4xl font-extrabold leading-tight text-slate-900 sm:text-5xl lg:text-6xl">
+        <div className="relative mx-auto grid min-h-[600px] w-full max-w-7xl items-center gap-14 px-4 py-20 sm:px-6 md:grid-cols-2 lg:px-8 lg:py-24">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-700 shadow-sm">
+              <ShieldCheck size={17} />
+              Complaint Management System
+            </div>
+
+            <h1 className="mt-7 text-4xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
               Your Voice Matters.
-              <span className="text-blue-600">
-                {" "}
+              <span className="mt-2 block text-blue-600">
                 We Are Here to Help.
               </span>
             </h1>
 
-            <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
-              Submit complaints, track their progress, and stay informed.
-              Our platform makes complaint management simple, transparent,
-              and accessible.
+            <p className="mt-6 max-w-xl text-base leading-8 text-slate-600 sm:text-lg">
+              Raise your concerns, track complaints, and get updates in one
+              place. We make complaint management simple, transparent, and
+              accessible for everyone.
             </p>
 
-            <div className="mt-8 flex flex-col gap-4 sm:flex-row">
+            <div className="mt-9 flex flex-col gap-4 sm:flex-row">
               <Link
                 to="/submit-complaint"
-                className="rounded-lg bg-blue-600 px-7 py-3 text-center font-semibold text-white shadow-lg shadow-blue-200 transition hover:bg-blue-700"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-7 py-4 font-semibold text-white shadow-lg shadow-blue-200 transition hover:-translate-y-0.5 hover:bg-blue-700"
               >
                 Submit a Complaint
+                <ArrowRight size={19} />
               </Link>
 
               <Link
-                to="/login"
-                className="rounded-lg border border-slate-300 bg-white px-7 py-3 text-center font-semibold text-slate-700 transition hover:border-blue-600 hover:text-blue-600"
+                to="/track-complaint"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-7 py-4 font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-600"
               >
-                Admin Login
+                <SearchCheck size={19} />
+                Track Complaint
               </Link>
+            </div>
+
+            <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-slate-600">
+              <span className="flex items-center gap-2">
+                <CheckCircle2 size={17} className="text-green-600" />
+                Simple process
+              </span>
+              <span className="flex items-center gap-2">
+                <CheckCircle2 size={17} className="text-green-600" />
+                Transparent tracking
+              </span>
+              <span className="flex items-center gap-2">
+                <CheckCircle2 size={17} className="text-green-600" />
+                Easy access
+              </span>
             </div>
           </div>
 
-          <div className="rounded-3xl border border-blue-100 bg-white p-8 shadow-xl shadow-blue-100/50">
-            <div className="rounded-2xl bg-blue-600 p-8 text-white">
-              <ShieldCheck size={48} />
+          {/* Hero Illustration Card */}
+          <div className="relative mx-auto w-full max-w-lg">
+            <div className="absolute -inset-5 rounded-[2rem] bg-blue-200/40 blur-2xl" />
 
-              <h2 className="mt-6 text-2xl font-bold">
-                Transparent Complaint Handling
-              </h2>
+            <div className="relative overflow-hidden rounded-3xl border border-blue-100 bg-white p-5 shadow-2xl shadow-blue-100/70 sm:p-8">
+              <div className="rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 p-7 text-white sm:p-9">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15">
+                  <ShieldCheck size={38} />
+                </div>
 
-              <p className="mt-3 leading-7 text-blue-100">
-                A centralized platform designed to make complaint submission
-                and management easier for everyone.
-              </p>
-            </div>
+                <h2 className="mt-7 text-2xl font-bold sm:text-3xl">
+                  Transparent Complaint Handling
+                </h2>
 
-            <div className="mt-6 grid grid-cols-2 gap-4">
-              <div className="rounded-xl bg-slate-50 p-4">
-                <h3 className="font-semibold text-slate-900">Easy Access</h3>
-                <p className="mt-1 text-sm text-slate-500">
-                  Simple complaint submission
+                <p className="mt-3 leading-7 text-blue-100">
+                  A centralized platform designed to make complaint submission
+                  and management easier for everyone.
                 </p>
               </div>
 
-              <div className="rounded-xl bg-slate-50 p-4">
-                <h3 className="font-semibold text-slate-900">Stay Updated</h3>
-                <p className="mt-1 text-sm text-slate-500">
-                  Follow complaint progress
-                </p>
+              <div className="mt-5 space-y-3">
+                <div className="flex items-center gap-4 rounded-xl border border-slate-100 bg-slate-50 p-4">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
+                    <FileText size={22} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-semibold text-slate-900">
+                      Submit Complaints
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Share your concern easily
+                    </p>
+                  </div>
+                  <CheckCircle2 className="text-green-600" size={21} />
+                </div>
+
+                <div className="flex items-center gap-4 rounded-xl border border-slate-100 bg-slate-50 p-4">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+                    <SearchCheck size={22} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-semibold text-slate-900">
+                      Track Progress
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Follow your complaint status
+                    </p>
+                  </div>
+                  <CheckCircle2 className="text-green-600" size={21} />
+                </div>
+
+                <div className="flex items-center gap-4 rounded-xl border border-slate-100 bg-slate-50 p-4">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-100 text-green-700">
+                    <MessageSquare size={22} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-semibold text-slate-900">
+                      Get Updates
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Stay informed throughout
+                    </p>
+                  </div>
+                  <CheckCircle2 className="text-green-600" size={21} />
+                </div>
               </div>
             </div>
           </div>
         </div>
+      </section>
+
+      {/* How It Works */}
+      <section className="bg-white px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+        <div className="mx-auto w-full max-w-7xl">
+          <div className="mx-auto max-w-2xl text-center">
+            <span className="text-sm font-bold uppercase tracking-widest text-blue-600">
+              Simple Process
+            </span>
+
+            <h2 className="mt-3 text-3xl font-extrabold text-slate-900 sm:text-4xl">
+              How It Works
+            </h2>
+
+            <p className="mt-4 leading-7 text-slate-600">
+              Getting your issue addressed is simple. Follow these three easy
+              steps.
+            </p>
+          </div>
+
+          <div className="mt-14 grid gap-7 md:grid-cols-3">
+            {steps.map((step) => {
+              const Icon = step.icon;
+
+              return (
+                <div
+                  key={step.number}
+                  className="group relative rounded-2xl border border-slate-200 bg-white p-7 shadow-sm transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-100/60"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 transition group-hover:bg-blue-600 group-hover:text-white">
+                      <Icon size={28} />
+                    </div>
+                    <span className="text-4xl font-extrabold text-slate-100">
+                      {step.number}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-7 text-xl font-bold text-slate-900">
+                    {step.title}
+                  </h3>
+
+                  <p className="mt-3 leading-7 text-slate-600">
+                    {step.description}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Features */}
+      <section className="bg-slate-50 px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+        <div className="mx-auto w-full max-w-7xl">
+          <div className="mx-auto max-w-2xl text-center">
+            <span className="text-sm font-bold uppercase tracking-widest text-blue-600">
+              Platform Features
+            </span>
+
+            <h2 className="mt-3 text-3xl font-extrabold text-slate-900 sm:text-4xl">
+              Everything You Need in One Place
+            </h2>
+
+            <p className="mt-4 leading-7 text-slate-600">
+              Our platform provides the tools needed to make complaint
+              management more organized and transparent.
+            </p>
+          </div>
+
+          <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {features.map((feature) => {
+              const Icon = feature.icon;
+
+              return (
+                <div
+                  key={feature.title}
+                  className="rounded-2xl border border-slate-200 bg-white p-7 transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg"
+                >
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                    <Icon size={25} />
+                  </div>
+
+                  <h3 className="mt-5 text-lg font-bold text-slate-900">
+                    {feature.title}
+                  </h3>
+
+                  <p className="mt-3 text-sm leading-7 text-slate-600">
+                    {feature.description}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Final CTA */}
+      <section className="bg-white px-4 py-20 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-7xl overflow-hidden rounded-3xl bg-gradient-to-r from-blue-700 to-indigo-700 px-6 py-14 text-center shadow-xl shadow-blue-200/50 sm:px-12 sm:py-16">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15 text-white">
+            <MessageSquare size={34} />
+          </div>
+
+          <h2 className="mt-6 text-3xl font-extrabold text-white sm:text-4xl">
+            Have a Concern? We Are Listening.
+          </h2>
+
+          <p className="mx-auto mt-4 max-w-2xl leading-7 text-blue-100">
+            Do not let your concerns go unheard. Submit your complaint today
+            and take the first step towards getting it resolved.
+          </p>
+
+          <div className="mt-8 flex flex-col justify-center gap-4 sm:flex-row">
+            <Link
+              to="/submit-complaint"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-7 py-3.5 font-semibold text-blue-700 transition hover:bg-blue-50"
+            >
+              Submit a Complaint
+              <ArrowRight size={18} />
+            </Link>
+
+            <Link
+              to="/track-complaint"
+              className="inline-flex items-center justify-center rounded-xl border border-white/40 px-7 py-3.5 font-semibold text-white transition hover:bg-white/10"
+            >
+              Track Existing Complaint
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Admin Access */}
+      <section className="border-t border-slate-100 bg-slate-50 px-4 py-8 text-center">
+        <p className="text-sm text-slate-500">
+          Are you an administrator?{" "}
+          <Link
+            to="/login"
+            className="font-semibold text-blue-600 hover:text-blue-800"
+          >
+            Admin Login
+          </Link>
+        </p>
       </section>
     </PublicLayout>
   );
@@ -478,7 +756,7 @@ function App() {
         }
       />
 
-      {/* Contact Messages - F61 */}
+      {/* Contact Messages */}
       <Route
         path="/admin/contact-messages"
         element={
