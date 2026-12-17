@@ -278,8 +278,6 @@ function App() {
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/resident-login" element={<ResidentLogin />} />
-
-      {/* Staff Login */}
       <Route path="/staff-login" element={<StaffLogin />} />
 
       {/* Staff Dashboard */}

@@ -15,14 +15,22 @@ export type PublicForm = {
   fields: FormField[];
 };
 
+export type FormsFilters = {
+  page?: number;
+  page_size?: number;
+  search?: string;
+};
+
 export const getForms = async (
   page = 1,
-  pageSize = 100,
+  pageSize = 10,
+  search = "",
 ): Promise<FormsResponse> => {
   const response = await api.get("/admin/forms", {
     params: {
       page,
       page_size: pageSize,
+      ...(search.trim() ? { search: search.trim() } : {}),
     },
   });
 
@@ -53,7 +61,18 @@ export const deleteForm = async (id: number): Promise<void> => {
   await api.delete(`/admin/forms/${id}`);
 };
 
-// Get a form for public viewing
+export const getFormResponses = async (
+  id: number,
+  page = 1,
+  pageSize = 10,
+): Promise<{ items: FormResponse[]; total: number; page: number; page_size: number }> => {
+  const response = await api.get(`/admin/forms/${id}/responses`, {
+    params: { page, page_size: pageSize },
+  });
+
+  return response.data;
+};
+
 export const getPublicForm = async (
   id: number,
 ): Promise<PublicForm> => {
@@ -61,7 +80,6 @@ export const getPublicForm = async (
   return response.data;
 };
 
-// Submit a public form response
 export const submitPublicForm = async (
   id: number,
   data: Record<string, unknown>,
