@@ -38,6 +38,15 @@ function Footer() {
             <Link to="/resident-login" className="transition hover:text-white">
               Resident Login
             </Link>
+            <Link to="/contact" className="transition hover:text-white">
+              Contact Us
+            </Link>
+            <Link to="/terms" className="transition hover:text-white">
+              Terms & Conditions
+            </Link>
+            <Link to="/privacy" className="transition hover:text-white">
+              Privacy Policy
+            </Link>
           </div>
         </div>
 
@@ -61,7 +70,8 @@ function Footer() {
       <div className="border-t border-slate-800">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 text-center text-xs text-slate-500 sm:px-6 md:flex-row lg:px-8">
           <p>
-            © {new Date().getFullYear()} Complaint Portal. All rights reserved.
+            &copy; {new Date().getFullYear()} Complaint Portal. All rights
+            reserved.
           </p>
           <p>Designed for better complaint management.</p>
         </div>

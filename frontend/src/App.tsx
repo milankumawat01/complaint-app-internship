@@ -29,6 +29,11 @@ import PublicComplaintForm from "@/pages/PublicComplaintForm";
 import PublicForm from "@/pages/PublicForm";
 import Contact from "@/pages/Contact";
 
+// F74 - Static Pages
+import Terms from "@/pages/Terms";
+import Privacy from "@/pages/Privacy";
+import NotFound from "@/pages/NotFound";
+
 import AdminIssuedHistory from "@/pages/AdminIssuedHistory";
 import AdminRejectReasons from "@/pages/AdminRejectReasons";
 import AdminDashboard from "@/pages/AdminDashboard";
@@ -592,6 +597,26 @@ function App() {
         }
       />
 
+      {/* Terms and Conditions - F74 */}
+      <Route
+        path="/terms"
+        element={
+          <PublicLayout>
+            <Terms />
+          </PublicLayout>
+        }
+      />
+
+      {/* Privacy Policy - F74 */}
+      <Route
+        path="/privacy"
+        element={
+          <PublicLayout>
+            <Privacy />
+          </PublicLayout>
+        }
+      />
+
       {/* Public Complaint Form */}
       <Route
         path="/submit-complaint"
@@ -1124,6 +1149,16 @@ function App() {
           <ProtectedRoute allowedRoles={["resident"]}>
             <ResidentComplaintDetail />
           </ProtectedRoute>
+        }
+      />
+
+      {/* 404 Not Found - F74 (keep this last) */}
+      <Route
+        path="*"
+        element={
+          <PublicLayout>
+            <NotFound />
+          </PublicLayout>
         }
       />
     </Routes>
