@@ -188,6 +188,11 @@ function AdminLayout({ children }: AdminLayoutProps) {
       icon: Package,
     },
     {
+      name: "Units",
+      path: "/admin/units",
+      icon: Package,
+    },
+    {
       name: "Audit Log",
       path: "/admin/audit-log",
       icon: Activity,
