@@ -22,6 +22,8 @@ import AdminTaskDashboard from "@/pages/AdminTaskDashboard";
 import AdminAdmins from "@/pages/AdminAdmins";
 import FormTesting from "@/pages/FormTesting";
 import AdminFormBuilder from "@/pages/AdminFormBuilder";
+import AdminForms from "@/pages/AdminForms";
+import AdminFormResponses from "@/pages/AdminFormResponses";
 import ImageViewerTesting from "@/pages/ImageViewerTesting";
 import ChangePassword from "@/pages/ChangePassword";
 import MyProfile from "@/pages/MyProfile";
@@ -439,13 +441,37 @@ function App() {
         }
       />
 
-      {/* Form Builder */}
+      {/* Admin Forms List */}
       <Route
         path="/admin/forms"
         element={
           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
             <AdminLayout>
+              <AdminForms />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Form Builder */}
+      <Route
+        path="/admin/forms/builder"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
               <AdminFormBuilder />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Form Responses */}
+      <Route
+        path="/admin/forms/:id/responses"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminFormResponses />
             </AdminLayout>
           </ProtectedRoute>
         }

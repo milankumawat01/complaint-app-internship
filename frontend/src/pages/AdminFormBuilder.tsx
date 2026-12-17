@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Plus,
   Trash2,
@@ -50,15 +51,60 @@ type FieldTool = {
 };
 
 const fieldTools: FieldTool[] = [
-  { type: "text", label: "Short Text", description: "Single line text", icon: Type },
-  { type: "email", label: "Email", description: "Email address", icon: Mail },
-  { type: "number", label: "Number", description: "Numeric value", icon: Hash },
-  { type: "textarea", label: "Long Text", description: "Multi-line text", icon: AlignLeft },
-  { type: "select", label: "Dropdown", description: "Select an option", icon: ChevronDown },
-  { type: "radio", label: "Radio Group", description: "Choose one option", icon: CircleDot },
-  { type: "checkbox", label: "Checkbox", description: "Select multiple options", icon: CheckSquare },
-  { type: "date", label: "Date", description: "Date picker", icon: Calendar },
-  { type: "file", label: "File Upload", description: "Upload a document", icon: Upload },
+  {
+    type: "text",
+    label: "Short Text",
+    description: "Single line text",
+    icon: Type,
+  },
+  {
+    type: "email",
+    label: "Email",
+    description: "Email address",
+    icon: Mail,
+  },
+  {
+    type: "number",
+    label: "Number",
+    description: "Numeric value",
+    icon: Hash,
+  },
+  {
+    type: "textarea",
+    label: "Long Text",
+    description: "Multi-line text",
+    icon: AlignLeft,
+  },
+  {
+    type: "select",
+    label: "Dropdown",
+    description: "Select an option",
+    icon: ChevronDown,
+  },
+  {
+    type: "radio",
+    label: "Radio Group",
+    description: "Choose one option",
+    icon: CircleDot,
+  },
+  {
+    type: "checkbox",
+    label: "Checkbox",
+    description: "Select multiple options",
+    icon: CheckSquare,
+  },
+  {
+    type: "date",
+    label: "Date",
+    description: "Date picker",
+    icon: Calendar,
+  },
+  {
+    type: "file",
+    label: "File Upload",
+    description: "Upload a document",
+    icon: Upload,
+  },
 ];
 
 const optionTypes: FormFieldType[] = ["select", "radio", "checkbox"];
@@ -71,22 +117,34 @@ const createField = (type: FormFieldType): FormField => {
     label: tool?.label ?? "New Field",
     type,
     required: false,
-    options: optionTypes.includes(type) ? ["Option 1", "Option 2"] : null,
+    options: optionTypes.includes(type)
+      ? ["Option 1", "Option 2"]
+      : null,
   };
 };
 
 function AdminFormBuilder() {
   const { showToast } = useToast();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const editFormId = (
+    location.state as { editFormId?: number } | null
+  )?.editFormId;
 
   const [forms, setForms] = useState<Form[]>([]);
   const [formName, setFormName] = useState("");
   const [description, setDescription] = useState("");
   const [fields, setFields] = useState<FormField[]>([]);
 
-  const [selectedFieldKey, setSelectedFieldKey] = useState<string | null>(null);
+  const [selectedFieldKey, setSelectedFieldKey] = useState<string | null>(
+    null,
+  );
   const [editingId, setEditingId] = useState<number | null>(null);
 
-  const [activeTab, setActiveTab] = useState<"builder" | "preview">("builder");
+  const [activeTab, setActiveTab] = useState<"builder" | "preview">(
+    "builder",
+  );
   const [isEditorOpen, setIsEditorOpen] = useState(false);
 
   const [loading, setLoading] = useState(true);
@@ -94,17 +152,22 @@ function AdminFormBuilder() {
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
-  const [draggedType, setDraggedType] = useState<FormFieldType | null>(null);
+  const [draggedType, setDraggedType] = useState<FormFieldType | null>(
+    null,
+  );
 
   const selectedField = useMemo(
-    () => fields.find((field) => field.key === selectedFieldKey) ?? null,
+    () =>
+      fields.find((field) => field.key === selectedFieldKey) ?? null,
     [fields, selectedFieldKey],
   );
 
   const loadForms = useCallback(async () => {
     try {
       setLoading(true);
+
       const response = await getForms();
+
       setForms(response.items ?? []);
     } catch {
       showToast("Unable to load forms.", "error");
@@ -133,12 +196,60 @@ function AdminFormBuilder() {
     setIsEditorOpen(true);
   };
 
-  // Editor se Saved Forms page par wapas jane ke liye
+  const loadFormForEditing = useCallback((form: Form) => {
+    setEditingId(form.id);
+    setFormName(form.name);
+    setDescription(form.description ?? "");
+
+    setFields(
+      form.fields.map((field) => ({
+        ...field,
+        required: Boolean(field.required),
+        options: field.options ? [...field.options] : null,
+      })),
+    );
+
+    setSelectedFieldKey(null);
+    setActiveTab("builder");
+    setIsEditorOpen(true);
+  }, []);
+
+  // Admin Forms page se Edit click karne par form load hoga.
+  useEffect(() => {
+    if (loading || typeof editFormId !== "number") {
+      return;
+    }
+
+    const form = forms.find((item) => item.id === editFormId);
+
+    if (form) {
+      loadFormForEditing(form);
+    } else {
+      showToast("Form not found.", "error");
+    }
+
+    // Route state clear kar dete hain taaki same form dobara load na ho.
+    navigate(location.pathname, {
+      replace: true,
+      state: null,
+    });
+  }, [
+    loading,
+    forms,
+    editFormId,
+    loadFormForEditing,
+    showToast,
+    navigate,
+    location.pathname,
+  ]);
+
+  // Forms listing page par wapas jane ke liye.
   const handleBack = () => {
     if (saving || deletingId !== null) return;
 
-    setIsEditorOpen(false);
     resetBuilder();
+    setIsEditorOpen(false);
+    navigate("/admin/forms");
   };
 
   const addField = (type: FormFieldType) => {
@@ -149,7 +260,10 @@ function AdminFormBuilder() {
     setActiveTab("builder");
   };
 
-  const updateField = (key: string, updates: Partial<FormField>) => {
+  const updateField = (
+    key: string,
+    updates: Partial<FormField>,
+  ) => {
     setFields((previous) =>
       previous.map((field) =>
         field.key === key ? { ...field, ...updates } : field,
@@ -158,7 +272,9 @@ function AdminFormBuilder() {
   };
 
   const removeField = (key: string) => {
-    setFields((previous) => previous.filter((field) => field.key !== key));
+    setFields((previous) =>
+      previous.filter((field) => field.key !== key),
+    );
 
     if (selectedFieldKey === key) {
       setSelectedFieldKey(null);
@@ -195,6 +311,7 @@ function AdminFormBuilder() {
       if (!item) return previous;
 
       next.splice(to, 0, item);
+
       return next;
     });
   };
@@ -210,10 +327,15 @@ function AdminFormBuilder() {
     event.dataTransfer.setData("field-type", type);
   };
 
-  const handleCanvasDrop = (event: React.DragEvent<HTMLElement>) => {
+  const handleCanvasDrop = (
+    event: React.DragEvent<HTMLElement>,
+  ) => {
     event.preventDefault();
 
-    const type = event.dataTransfer.getData("field-type") as FormFieldType;
+    const type = event.dataTransfer.getData(
+      "field-type",
+    ) as FormFieldType;
+
     const indexValue = event.dataTransfer.getData("field-index");
 
     if (type && fieldTools.some((tool) => tool.type === type)) {
@@ -221,31 +343,16 @@ function AdminFormBuilder() {
     } else if (indexValue !== "") {
       const sourceIndex = Number(indexValue);
 
-      if (Number.isInteger(sourceIndex) && fields.length > 0) {
+      if (
+        Number.isInteger(sourceIndex) &&
+        fields.length > 0
+      ) {
         moveField(sourceIndex, fields.length - 1);
       }
     }
 
     setDraggedType(null);
     setDraggedIndex(null);
-  };
-
-  const loadFormForEditing = (form: Form) => {
-    setEditingId(form.id);
-    setFormName(form.name);
-    setDescription(form.description ?? "");
-
-    setFields(
-      form.fields.map((field) => ({
-        ...field,
-        required: Boolean(field.required),
-        options: field.options ? [...field.options] : null,
-      })),
-    );
-
-    setSelectedFieldKey(null);
-    setActiveTab("builder");
-    setIsEditorOpen(true);
   };
 
   const handleSave = async () => {
@@ -264,7 +371,10 @@ function AdminFormBuilder() {
     );
 
     if (invalidField) {
-      showToast("Every field needs a label and key.", "error");
+      showToast(
+        "Every field needs a label and key.",
+        "error",
+      );
       return;
     }
 
@@ -298,7 +408,9 @@ function AdminFormBuilder() {
         label: field.label.trim(),
         required: Boolean(field.required),
         options: optionTypes.includes(field.type)
-          ? (field.options ?? []).map((option) => option.trim()).filter(Boolean)
+          ? (field.options ?? [])
+              .map((option) => option.trim())
+              .filter(Boolean)
           : null,
       })),
     };
@@ -315,10 +427,16 @@ function AdminFormBuilder() {
       }
 
       await loadForms();
+
       resetBuilder();
       setIsEditorOpen(false);
+
+      navigate("/admin/forms");
     } catch {
-      showToast("Unable to save form. Please try again.", "error");
+      showToast(
+        "Unable to save form. Please try again.",
+        "error",
+      );
     } finally {
       setSaving(false);
     }
@@ -327,20 +445,29 @@ function AdminFormBuilder() {
   const handleDeleteSavedForm = async (form: Form) => {
     if (deletingId !== null || saving) return;
 
-    if (!window.confirm(`Are you sure you want to delete "${form.name}"?`)) {
+    if (
+      !window.confirm(
+        `Are you sure you want to delete "${form.name}"?`,
+      )
+    ) {
       return;
     }
 
     try {
       setDeletingId(form.id);
+
       await deleteForm(form.id);
 
-      setForms((previous) => previous.filter((item) => item.id !== form.id));
+      setForms((previous) =>
+        previous.filter((item) => item.id !== form.id),
+      );
+
       showToast("Form deleted successfully.", "success");
 
       if (editingId === form.id) {
         resetBuilder();
         setIsEditorOpen(false);
+        navigate("/admin/forms");
       }
     } catch {
       showToast("Unable to delete form.", "error");
@@ -350,14 +477,25 @@ function AdminFormBuilder() {
   };
 
   const handleDelete = async () => {
-    if (editingId === null || saving || deletingId !== null) return;
+    if (
+      editingId === null ||
+      saving ||
+      deletingId !== null
+    ) {
+      return;
+    }
 
-    if (!window.confirm("Are you sure you want to delete this form?")) {
+    if (
+      !window.confirm(
+        "Are you sure you want to delete this form?",
+      )
+    ) {
       return;
     }
 
     try {
       setDeletingId(editingId);
+
       await deleteForm(editingId);
 
       setForms((previous) =>
@@ -365,8 +503,11 @@ function AdminFormBuilder() {
       );
 
       showToast("Form deleted successfully.", "success");
+
       resetBuilder();
       setIsEditorOpen(false);
+
+      navigate("/admin/forms");
     } catch {
       showToast("Unable to delete form.", "error");
     } finally {
@@ -382,7 +523,9 @@ function AdminFormBuilder() {
       <div key={field.key} className="space-y-2">
         <label className="block text-sm font-semibold text-slate-700">
           {field.label}
-          {field.required && <span className="ml-1 text-red-500">*</span>}
+          {field.required && (
+            <span className="ml-1 text-red-500">*</span>
+          )}
         </label>
 
         {field.type === "textarea" ? (
@@ -393,10 +536,18 @@ function AdminFormBuilder() {
             disabled
           />
         ) : field.type === "select" ? (
-          <select className={commonClass} disabled defaultValue="">
+          <select
+            className={commonClass}
+            disabled
+            defaultValue=""
+          >
             <option value="">Select an option</option>
+
             {(field.options ?? []).map((option, index) => (
-              <option key={`${option}-${index}`} value={option}>
+              <option
+                key={`${option}-${index}`}
+                value={option}
+              >
                 {option}
               </option>
             ))}
@@ -408,7 +559,11 @@ function AdminFormBuilder() {
                 key={`${option}-${index}`}
                 className="flex items-center gap-2 text-sm text-slate-600"
               >
-                <input type="radio" disabled name={`preview-${field.key}`} />
+                <input
+                  type="radio"
+                  disabled
+                  name={`preview-${field.key}`}
+                />
                 {option}
               </label>
             ))}
@@ -426,7 +581,11 @@ function AdminFormBuilder() {
             ))}
           </div>
         ) : field.type === "file" ? (
-          <input type="file" className={commonClass} disabled />
+          <input
+            type="file"
+            className={commonClass}
+            disabled
+          />
         ) : (
           <input
             type={field.type}
@@ -444,7 +603,6 @@ function AdminFormBuilder() {
       {/* Page Header */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div className="flex flex-wrap items-center gap-3">
-          {/* Back button sirf Editor mein dikhega */}
           {isEditorOpen && (
             <button
               type="button"
@@ -465,6 +623,7 @@ function AdminFormBuilder() {
             <h1 className="text-2xl font-bold text-slate-900">
               Form Builder
             </h1>
+
             <p className="text-sm text-slate-500">
               Create and customize dynamic forms.
             </p>
@@ -506,6 +665,7 @@ function AdminFormBuilder() {
               <h2 className="text-lg font-bold text-slate-900">
                 Saved Forms
               </h2>
+
               <p className="mt-1 text-sm text-slate-500">
                 View, edit and manage your existing forms.
               </p>
@@ -550,11 +710,21 @@ function AdminFormBuilder() {
               <table className="w-full min-w-[750px] text-left">
                 <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                   <tr>
-                    <th className="px-5 py-4 font-semibold">Form Name</th>
-                    <th className="px-5 py-4 font-semibold">Fields</th>
-                    <th className="px-5 py-4 font-semibold">Responses</th>
-                    <th className="px-5 py-4 font-semibold">Created At</th>
-                    <th className="px-5 py-4 text-right font-semibold">Action</th>
+                    <th className="px-5 py-4 font-semibold">
+                      Form Name
+                    </th>
+                    <th className="px-5 py-4 font-semibold">
+                      Fields
+                    </th>
+                    <th className="px-5 py-4 font-semibold">
+                      Responses
+                    </th>
+                    <th className="px-5 py-4 font-semibold">
+                      Created At
+                    </th>
+                    <th className="px-5 py-4 text-right font-semibold">
+                      Action
+                    </th>
                   </tr>
                 </thead>
 
@@ -574,6 +744,7 @@ function AdminFormBuilder() {
                             <p className="font-semibold text-slate-800">
                               {form.name}
                             </p>
+
                             <p className="mt-0.5 text-xs text-slate-400">
                               ID: {form.id}
                             </p>
@@ -591,7 +762,9 @@ function AdminFormBuilder() {
 
                       <td className="px-5 py-4 text-sm text-slate-500">
                         {form.created_at
-                          ? new Date(form.created_at).toLocaleDateString()
+                          ? new Date(
+                              form.created_at,
+                            ).toLocaleDateString()
                           : "—"}
                       </td>
 
@@ -609,16 +782,26 @@ function AdminFormBuilder() {
 
                           <button
                             type="button"
-                            onClick={() => void handleDeleteSavedForm(form)}
-                            disabled={deletingId !== null || saving}
+                            onClick={() =>
+                              void handleDeleteSavedForm(form)
+                            }
+                            disabled={
+                              deletingId !== null || saving
+                            }
                             className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-100 disabled:opacity-50"
                           >
                             {deletingId === form.id ? (
-                              <Loader2 size={15} className="animate-spin" />
+                              <Loader2
+                                size={15}
+                                className="animate-spin"
+                              />
                             ) : (
                               <Trash2 size={15} />
                             )}
-                            {deletingId === form.id ? "Deleting..." : "Delete"}
+
+                            {deletingId === form.id
+                              ? "Deleting..."
+                              : "Delete"}
                           </button>
                         </div>
                       </td>
@@ -635,8 +818,11 @@ function AdminFormBuilder() {
           <div className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center">
             <div>
               <h2 className="font-bold text-slate-900">
-                {editingId !== null ? "Edit Form" : "Create New Form"}
+                {editingId !== null
+                  ? "Edit Form"
+                  : "Create New Form"}
               </h2>
+
               <p className="text-xs text-slate-500">
                 Configure your form fields and settings.
               </p>
@@ -676,10 +862,14 @@ function AdminFormBuilder() {
                 className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
               >
                 {saving ? (
-                  <Loader2 size={16} className="mr-1 inline animate-spin" />
+                  <Loader2
+                    size={16}
+                    className="mr-1 inline animate-spin"
+                  />
                 ) : (
                   <Save size={16} className="mr-1 inline" />
                 )}
+
                 {saving
                   ? "Saving..."
                   : editingId !== null
@@ -698,7 +888,9 @@ function AdminFormBuilder() {
 
               <input
                 value={formName}
-                onChange={(event) => setFormName(event.target.value)}
+                onChange={(event) =>
+                  setFormName(event.target.value)
+                }
                 placeholder="e.g. Resident Feedback Form"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               />
@@ -711,7 +903,9 @@ function AdminFormBuilder() {
 
               <input
                 value={description}
-                onChange={(event) => setDescription(event.target.value)}
+                onChange={(event) =>
+                  setDescription(event.target.value)
+                }
                 placeholder="Describe the purpose of this form"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               />
@@ -755,6 +949,7 @@ function AdminFormBuilder() {
                           <span className="block text-sm font-semibold text-slate-800">
                             {tool.label}
                           </span>
+
                           <span className="block text-xs text-slate-500">
                             {tool.description}
                           </span>
@@ -777,7 +972,10 @@ function AdminFormBuilder() {
               >
                 <div className="mb-4 flex items-center justify-between">
                   <div>
-                    <h3 className="font-bold text-slate-900">Form Canvas</h3>
+                    <h3 className="font-bold text-slate-900">
+                      Form Canvas
+                    </h3>
+
                     <p className="text-xs text-slate-500">
                       {fields.length} fields added
                     </p>
@@ -811,20 +1009,26 @@ function AdminFormBuilder() {
                         onDragStart={(event) => {
                           setDraggedIndex(index);
                           setDraggedType(null);
+
                           event.dataTransfer.setData(
                             "field-index",
                             String(index),
                           );
+
                           event.dataTransfer.effectAllowed = "move";
                         }}
                         onDragEnd={() => setDraggedIndex(null)}
-                        onDragOver={(event) => event.preventDefault()}
+                        onDragOver={(event) =>
+                          event.preventDefault()
+                        }
                         onDrop={(event) => {
                           event.preventDefault();
                           event.stopPropagation();
 
                           const value =
-                            event.dataTransfer.getData("field-index");
+                            event.dataTransfer.getData(
+                              "field-index",
+                            );
 
                           if (value !== "") {
                             const from = Number(value);
@@ -836,13 +1040,17 @@ function AdminFormBuilder() {
 
                           setDraggedIndex(null);
                         }}
-                        onClick={() => setSelectedFieldKey(field.key)}
+                        onClick={() =>
+                          setSelectedFieldKey(field.key)
+                        }
                         className={`group cursor-pointer rounded-xl border bg-white p-4 shadow-sm transition ${
                           selectedFieldKey === field.key
                             ? "border-blue-500 ring-2 ring-blue-100"
                             : "border-slate-200 hover:border-blue-300"
                         } ${
-                          draggedIndex === index ? "opacity-40" : ""
+                          draggedIndex === index
+                            ? "opacity-40"
+                            : ""
                         }`}
                       >
                         <div className="flex items-start gap-3">
@@ -878,14 +1086,16 @@ function AdminFormBuilder() {
                               ) : field.type === "radio" ||
                                 field.type === "checkbox" ? (
                                 <div className="flex flex-wrap gap-3">
-                                  {(field.options ?? []).map((option, i) => (
-                                    <span
-                                      key={`${option}-${i}`}
-                                      className="text-xs text-slate-500"
-                                    >
-                                      {option}
-                                    </span>
-                                  ))}
+                                  {(field.options ?? []).map(
+                                    (option, i) => (
+                                      <span
+                                        key={`${option}-${i}`}
+                                        className="text-xs text-slate-500"
+                                      >
+                                        {option}
+                                      </span>
+                                    ),
+                                  )}
                                 </div>
                               ) : (
                                 <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-400">
@@ -982,7 +1192,10 @@ function AdminFormBuilder() {
                             .toLowerCase()
                             .replace(/[^a-z0-9_]/g, "_");
 
-                          updateField(oldKey, { key: newKey });
+                          updateField(oldKey, {
+                            key: newKey,
+                          });
+
                           setSelectedFieldKey(newKey);
                         }}
                         className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
@@ -1013,7 +1226,10 @@ function AdminFormBuilder() {
                         className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
                       >
                         {fieldTools.map((tool) => (
-                          <option key={tool.type} value={tool.type}>
+                          <option
+                            key={tool.type}
+                            value={tool.type}
+                          >
                             {tool.label}
                           </option>
                         ))}
@@ -1025,6 +1241,7 @@ function AdminFormBuilder() {
                         <span className="block text-sm font-semibold text-slate-700">
                           Required Field
                         </span>
+
                         <span className="text-xs text-slate-500">
                           User must fill this field.
                         </span>
@@ -1077,7 +1294,9 @@ function AdminFormBuilder() {
                                     updateField(selectedField.key, {
                                       options: (
                                         selectedField.options ?? []
-                                      ).filter((_, i) => i !== index),
+                                      ).filter(
+                                        (_, i) => i !== index,
+                                      ),
                                     })
                                   }
                                   className="rounded-md p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
@@ -1112,7 +1331,9 @@ function AdminFormBuilder() {
 
                     <button
                       type="button"
-                      onClick={() => removeField(selectedField.key)}
+                      onClick={() =>
+                        removeField(selectedField.key)
+                      }
                       className="flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 px-3 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50"
                     >
                       <Trash2 size={16} />
@@ -1135,7 +1356,8 @@ function AdminFormBuilder() {
                 </h2>
 
                 <p className="mt-2 text-sm text-slate-500">
-                  {description || "Form description will appear here."}
+                  {description ||
+                    "Form description will appear here."}
                 </p>
               </div>
 
@@ -1171,6 +1393,7 @@ function AdminFormBuilder() {
                 : "Creating a new form"}
 
               <span className="mx-2">•</span>
+
               {fields.length} fields
             </div>
 
@@ -1183,11 +1406,17 @@ function AdminFormBuilder() {
                   className="flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
                 >
                   {deletingId === editingId ? (
-                    <Loader2 size={16} className="animate-spin" />
+                    <Loader2
+                      size={16}
+                      className="animate-spin"
+                    />
                   ) : (
                     <Trash2 size={16} />
                   )}
-                  {deletingId === editingId ? "Deleting..." : "Delete Form"}
+
+                  {deletingId === editingId
+                    ? "Deleting..."
+                    : "Delete Form"}
                 </button>
               )}
 
@@ -1208,7 +1437,10 @@ function AdminFormBuilder() {
                 className="flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
               >
                 {saving ? (
-                  <Loader2 size={16} className="animate-spin" />
+                  <Loader2
+                    size={16}
+                    className="animate-spin"
+                  />
                 ) : (
                   <Save size={16} />
                 )}

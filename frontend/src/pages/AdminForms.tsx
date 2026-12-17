@@ -103,7 +103,9 @@ function AdminForms() {
   };
 
   const openBuilder = () => {
-    navigate("/admin/forms/builder");
+    navigate("/admin/forms/builder", {
+      state: { createNew: true },
+    });
   };
 
   const editForm = (form: Form) => {
@@ -112,8 +114,12 @@ function AdminForms() {
     });
   };
 
+  const viewResponses = (form: Form) => {
+    navigate(`/admin/forms/${form.id}/responses`);
+  };
+
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full max-w-none space-y-6">
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div className="flex items-center gap-3">
           <div className="rounded-xl bg-blue-100 p-3 text-blue-700">
@@ -121,9 +127,7 @@ function AdminForms() {
           </div>
 
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">
-              Forms
-            </h1>
+            <h1 className="text-2xl font-bold text-slate-900">Forms</h1>
             <p className="mt-1 text-sm text-slate-500">
               Create, manage and track your dynamic forms.
             </p>
@@ -137,10 +141,7 @@ function AdminForms() {
             disabled={loading}
             className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
           >
-            <RefreshCw
-              size={16}
-              className={loading ? "animate-spin" : ""}
-            />
+            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
             Refresh
           </button>
 
@@ -158,36 +159,26 @@ function AdminForms() {
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-slate-500">
-              Total Forms
-            </p>
+            <p className="text-sm font-medium text-slate-500">Total Forms</p>
             <FileText className="text-blue-600" size={21} />
           </div>
-          <p className="mt-3 text-3xl font-bold text-slate-900">
-            {total}
-          </p>
+          <p className="mt-3 text-3xl font-bold text-slate-900">{total}</p>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-slate-500">
-              Total Fields
-            </p>
+            <p className="text-sm font-medium text-slate-500">Total Fields</p>
             <ClipboardList className="text-violet-600" size={21} />
           </div>
           <p className="mt-3 text-3xl font-bold text-slate-900">
-            {forms.reduce((sum, form) => sum + form.fields.length, 0)}
+            {forms.reduce((sum, form) => sum + (form.fields?.length ?? 0), 0)}
           </p>
-          <p className="mt-1 text-xs text-slate-400">
-            Across the current page
-          </p>
+          <p className="mt-1 text-xs text-slate-400">Across the current page</p>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-slate-500">
-              Total Responses
-            </p>
+            <p className="text-sm font-medium text-slate-500">Total Responses</p>
             <MessageSquare className="text-emerald-600" size={21} />
           </div>
           <p className="mt-3 text-3xl font-bold text-slate-900">
@@ -196,18 +187,14 @@ function AdminForms() {
               0,
             )}
           </p>
-          <p className="mt-1 text-xs text-slate-400">
-            Across the current page
-          </p>
+          <p className="mt-1 text-xs text-slate-400">Across the current page</p>
         </div>
       </div>
 
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col justify-between gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-center">
           <div>
-            <h2 className="font-semibold text-slate-900">
-              All Forms
-            </h2>
+            <h2 className="font-semibold text-slate-900">All Forms</h2>
             <p className="mt-1 text-xs text-slate-500">
               Manage your saved forms and their responses.
             </p>
@@ -270,7 +257,7 @@ function AdminForms() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] text-left text-sm">
+              <table className="w-full min-w-[900px] text-left text-sm">
                 <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                   <tr>
                     <th className="px-5 py-3 font-semibold">Form</th>
@@ -285,10 +272,7 @@ function AdminForms() {
 
                 <tbody className="divide-y divide-slate-100">
                   {forms.map((form) => (
-                    <tr
-                      key={form.id}
-                      className="transition hover:bg-slate-50"
-                    >
+                    <tr key={form.id} className="transition hover:bg-slate-50">
                       <td className="px-5 py-4">
                         <div className="flex items-start gap-3">
                           <div className="rounded-lg bg-blue-50 p-2 text-blue-600">
@@ -324,10 +308,7 @@ function AdminForms() {
 
                       <td className="px-5 py-4 text-slate-600">
                         <span className="inline-flex items-center gap-2">
-                          <CalendarDays
-                            size={15}
-                            className="text-slate-400"
-                          />
+                          <CalendarDays size={15} className="text-slate-400" />
                           {formatDate(form.created_at)}
                         </span>
                       </td>
@@ -347,6 +328,15 @@ function AdminForms() {
                             className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
                           >
                             <Eye size={17} />
+                          </button>
+
+                          <button
+                            type="button"
+                            title="View responses"
+                            onClick={() => viewResponses(form)}
+                            className="rounded-lg p-2 text-emerald-600 hover:bg-emerald-50"
+                          >
+                            <MessageSquare size={17} />
                           </button>
 
                           <button
