@@ -27,6 +27,14 @@ export type FileResponse = {
   message: string;
 };
 
+export type ContactMessagePayload = {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+};
+
+// Get all admin forms
 export const getForms = async (
   page = 1,
   pageSize = 10,
@@ -43,11 +51,13 @@ export const getForms = async (
   return response.data;
 };
 
+// Get form by ID
 export const getFormById = async (id: number): Promise<Form> => {
   const response = await api.get(`/admin/forms/${id}`);
   return response.data;
 };
 
+// Create form
 export const createForm = async (
   payload: SaveFormPayload,
 ): Promise<Form> => {
@@ -55,6 +65,7 @@ export const createForm = async (
   return response.data;
 };
 
+// Update form
 export const updateForm = async (
   id: number,
   payload: Partial<SaveFormPayload>,
@@ -63,10 +74,12 @@ export const updateForm = async (
   return response.data;
 };
 
+// Delete form
 export const deleteForm = async (id: number): Promise<void> => {
   await api.delete(`/admin/forms/${id}`);
 };
 
+// Get form responses
 export const getFormResponses = async (
   id: number,
   page = 1,
@@ -84,6 +97,7 @@ export const getFormResponses = async (
   return response.data;
 };
 
+// Get public form
 export const getPublicForm = async (
   id: number,
 ): Promise<PublicForm> => {
@@ -91,6 +105,7 @@ export const getPublicForm = async (
   return response.data;
 };
 
+// Submit public form response
 export const submitPublicForm = async (
   id: number,
   data: Record<string, unknown>,
@@ -102,6 +117,7 @@ export const submitPublicForm = async (
   return response.data;
 };
 
+// Get admin contact messages
 export const getContactMessages = async (
   page = 1,
   pageSize = 10,
@@ -126,5 +142,13 @@ export const getContactMessages = async (
 // F62 - Get File
 export const getFile = async (key: string): Promise<FileResponse> => {
   const response = await api.get(`/files/${encodeURIComponent(key)}`);
+  return response.data;
+};
+
+// F73 - Send Public Contact Message
+export const sendContactMessage = async (
+  payload: ContactMessagePayload,
+): Promise<{ ok: boolean }> => {
+  const response = await api.post("/public/contact", payload);
   return response.data;
 };

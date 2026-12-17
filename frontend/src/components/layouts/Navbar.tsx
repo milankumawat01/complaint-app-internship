@@ -35,24 +35,20 @@ function Navbar() {
 
         {/* Desktop Menu */}
         <div className="hidden items-center gap-8 md:flex">
-          <Link
-            to="/"
-            className="font-medium text-slate-700 transition hover:text-blue-600"
-          >
+          <Link to="/" className="font-medium text-slate-700 transition hover:text-blue-600">
             Home
           </Link>
 
-          <Link
-            to="/track-complaint"
-            className="font-medium text-slate-700 transition hover:text-blue-600"
-          >
+          <Link to="/track-complaint" className="font-medium text-slate-700 transition hover:text-blue-600">
             Track Complaint
           </Link>
 
-          <Link
-            to="/login"
-            className="font-medium text-slate-700 transition hover:text-blue-600"
-          >
+          {/* Contact Link */}
+          <Link to="/contact" className="font-medium text-slate-700 transition hover:text-blue-600">
+            Contact
+          </Link>
+
+          <Link to="/login" className="font-medium text-slate-700 transition hover:text-blue-600">
             Admin Login
           </Link>
 
@@ -80,27 +76,20 @@ function Navbar() {
       {isMenuOpen && (
         <div className="border-t border-slate-200 bg-white px-5 py-4 shadow-md md:hidden">
           <div className="flex flex-col gap-4">
-            <Link
-              to="/"
-              onClick={closeMenu}
-              className="font-medium text-slate-700 transition hover:text-blue-600"
-            >
+            <Link to="/" onClick={closeMenu} className="font-medium text-slate-700 transition hover:text-blue-600">
               Home
             </Link>
 
-            <Link
-              to="/track-complaint"
-              onClick={closeMenu}
-              className="font-medium text-slate-700 transition hover:text-blue-600"
-            >
+            <Link to="/track-complaint" onClick={closeMenu} className="font-medium text-slate-700 transition hover:text-blue-600">
               Track Complaint
             </Link>
 
-            <Link
-              to="/login"
-              onClick={closeMenu}
-              className="font-medium text-slate-700 transition hover:text-blue-600"
-            >
+            {/* Contact Link */}
+            <Link to="/contact" onClick={closeMenu} className="font-medium text-slate-700 transition hover:text-blue-600">
+              Contact
+            </Link>
+
+            <Link to="/login" onClick={closeMenu} className="font-medium text-slate-700 transition hover:text-blue-600">
               Admin Login
             </Link>
 

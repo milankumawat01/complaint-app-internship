@@ -27,6 +27,7 @@ import ResidentNewComplaint from "@/pages/ResidentNewComplaint";
 import TrackComplaint from "@/pages/TrackComplaint";
 import PublicComplaintForm from "@/pages/PublicComplaintForm";
 import PublicForm from "@/pages/PublicForm";
+import Contact from "@/pages/Contact";
 
 import AdminIssuedHistory from "@/pages/AdminIssuedHistory";
 import AdminRejectReasons from "@/pages/AdminRejectReasons";
@@ -577,6 +578,16 @@ function App() {
         element={
           <PublicLayout>
             <TrackComplaint />
+          </PublicLayout>
+        }
+      />
+
+      {/* Contact Page - F73 */}
+      <Route
+        path="/contact"
+        element={
+          <PublicLayout>
+            <Contact />
           </PublicLayout>
         }
       />
