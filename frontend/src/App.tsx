@@ -14,8 +14,9 @@ import ResidentNewComplaint from "@/pages/ResidentNewComplaint";
 import TrackComplaint from "@/pages/TrackComplaint";
 import PublicComplaintForm from "@/pages/PublicComplaintForm";
 import PublicForm from "@/pages/PublicForm";
+
 import AdminIssuedHistory from "@/pages/AdminIssuedHistory";
-import AdminRejectReasons from "./pages/AdminRejectReasons";
+import AdminRejectReasons from "@/pages/AdminRejectReasons";
 import AdminDashboard from "@/pages/AdminDashboard";
 import AdminTaskDashboard from "@/pages/AdminTaskDashboard";
 import AdminAdmins from "@/pages/AdminAdmins";
@@ -40,11 +41,15 @@ import AdminComplaints from "@/pages/AdminComplaints";
 import AdminTaskTemplates from "@/pages/AdminTaskTemplates";
 import AdminTaskAssignments from "@/pages/AdminTaskAssignments";
 import AdminExecutions from "@/pages/AdminExecutions";
-import AdminMaterialRequests from "./pages/AdminMaterialRequests";
+import AdminMaterialRequests from "@/pages/AdminMaterialRequests";
 
 // Inventory
+import InventoryDashboard from "@/pages/InventoryDashboard";
 import AdminStockList from "@/pages/AdminStockList";
 import AdminLowStock from "@/pages/AdminLowStock";
+import AdminProducts from "@/pages/AdminProducts";
+import AdminProductDetail from "@/pages/AdminProductDetail";
+import AdminUnits from "@/pages/AdminUnits";
 
 // Notifications and Banners
 import AdminNotificationTemplates from "@/pages/AdminNotificationTemplates";
@@ -316,7 +321,7 @@ function App() {
       <Route path="/image-viewer-test" element={<ImageViewerTesting />} />
       <Route path="/utils-test" element={<UtilsTesting />} />
 
-      {/* Admin Dashboard - F54 */}
+      {/* Admin Dashboard */}
       <Route
         path="/admin"
         element={
@@ -328,7 +333,7 @@ function App() {
         }
       />
 
-      {/* Task Dashboard - F55 */}
+      {/* Task Dashboard */}
       <Route
         path="/admin/task-dashboard"
         element={
@@ -496,6 +501,18 @@ function App() {
         }
       />
 
+      {/* Inventory Dashboard */}
+      <Route
+        path="/admin/inventory/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <InventoryDashboard />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
       {/* Stock List */}
       <Route
         path="/admin/inventory"
@@ -532,7 +549,43 @@ function App() {
         }
       />
 
-      {/* Material Requests - F48 */}
+      {/* Products */}
+      <Route
+        path="/admin/products"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminProducts />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Product Detail */}
+      <Route
+        path="/admin/products/:id"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminProductDetail />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Units */}
+      <Route
+        path="/admin/units"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminLayout>
+              <AdminUnits />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Material Requests */}
       <Route
         path="/admin/material-requests"
         element={
@@ -544,7 +597,7 @@ function App() {
         }
       />
 
-      {/* Reject Reasons - F47 */}
+      {/* Reject Reasons */}
       <Route
         path="/admin/reject-reasons"
         element={

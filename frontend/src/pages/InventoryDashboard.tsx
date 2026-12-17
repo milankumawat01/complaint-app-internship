@@ -66,44 +66,71 @@ function InventoryDashboard() {
     useState<Product[]>([]);
 
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
 
   const { showToast } = useToast();
 
-  const loadDashboard = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError("");
+  const loadDashboard = useCallback(
+    async (showPageLoader = true): Promise<boolean> => {
+      try {
+        if (showPageLoader) {
+          setLoading(true);
+        }
 
-      const [dashboardData, lowStockData] = await Promise.all([
-        getInventoryDashboard(),
-        getLowStockProducts(),
-      ]);
+        setError("");
 
-      setDashboard(dashboardData);
-      setLowStockProducts(lowStockData);
-    } catch (err) {
-      console.error("Failed to load inventory dashboard:", err);
-      setError("Unable to load inventory dashboard. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+        const [dashboardData, lowStockData] = await Promise.all([
+          getInventoryDashboard(),
+          getLowStockProducts(),
+        ]);
+
+        setDashboard(dashboardData);
+        setLowStockProducts(lowStockData);
+
+        return true;
+      } catch (err) {
+        console.error("Failed to load inventory dashboard:", err);
+
+        setError(
+          "Unable to refresh inventory dashboard. Please try again.",
+        );
+
+        return false;
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     void loadDashboard();
   }, [loadDashboard]);
 
   const handleRefresh = async () => {
-    await loadDashboard();
-    showToast("Inventory dashboard refreshed.", "success");
+    if (refreshing) return;
+
+    setRefreshing(true);
+
+    const success = await loadDashboard(false);
+
+    if (success) {
+      showToast("Inventory dashboard refreshed.", "success");
+    } else {
+      showToast("Failed to refresh inventory dashboard.", "error");
+    }
   };
 
   if (loading) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <RefreshCw className="mx-auto animate-spin text-blue-600" size={32} />
+          <RefreshCw
+            className="mx-auto animate-spin text-blue-600"
+            size={32}
+          />
           <p className="mt-3 text-sm text-gray-500">
             Loading inventory dashboard...
           </p>
@@ -112,15 +139,18 @@ function InventoryDashboard() {
     );
   }
 
-  if (error || !dashboard) {
+  if (!dashboard) {
     return (
       <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center">
         <AlertTriangle className="mx-auto text-red-500" size={32} />
+
         <p className="mt-3 font-medium text-red-700">
           {error || "Dashboard data unavailable."}
         </p>
+
         <button
-          onClick={loadDashboard}
+          type="button"
+          onClick={() => void loadDashboard()}
           className="mt-4 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
         >
           Try Again
@@ -170,26 +200,48 @@ function InventoryDashboard() {
   ];
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full max-w-none space-y-6 p-4 md:p-6">
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
             Inventory Dashboard
           </h1>
+
           <p className="mt-1 text-sm text-gray-500">
             Monitor products, stock levels and inventory requests.
           </p>
         </div>
 
         <button
+          type="button"
           onClick={handleRefresh}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50"
+          disabled={refreshing}
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <RefreshCw size={16} />
-          Refresh
+          <RefreshCw
+            size={16}
+            className={refreshing ? "animate-spin" : ""}
+          />
+          {refreshing ? "Refreshing..." : "Refresh"}
         </button>
       </div>
+
+      {/* Refresh Error */}
+      {error && (
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <span>{error}</span>
+
+          <button
+            type="button"
+            onClick={() => void handleRefresh()}
+            disabled={refreshing}
+            className="shrink-0 font-semibold underline disabled:opacity-50"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Statistics Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -206,6 +258,7 @@ function InventoryDashboard() {
                   <p className="text-sm font-medium text-gray-500">
                     {card.title}
                   </p>
+
                   <h2 className="mt-2 text-3xl font-bold text-gray-900">
                     {card.value}
                   </h2>
@@ -231,6 +284,7 @@ function InventoryDashboard() {
             <h2 className="text-lg font-bold text-gray-900">
               Inventory Request Status
             </h2>
+
             <p className="mt-1 text-sm text-gray-500">
               Breakdown of inventory requests by status.
             </p>
@@ -240,14 +294,18 @@ function InventoryDashboard() {
             {statusConfig.map((status) => {
               const Icon = status.icon;
               const count = dashboard.requests[status.key];
+
               const percentage =
-                totalRequests > 0 ? (count / totalRequests) * 100 : 0;
+                totalRequests > 0
+                  ? (count / totalRequests) * 100
+                  : 0;
 
               return (
                 <div key={status.key}>
                   <div className="mb-2 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Icon className={status.text} size={18} />
+
                       <span className="text-sm font-medium text-gray-700">
                         {status.label}
                       </span>
@@ -273,6 +331,7 @@ function InventoryDashboard() {
             <span className="text-sm font-medium text-gray-500">
               Total Requests
             </span>
+
             <span className="text-xl font-bold text-gray-900">
               {totalRequests}
             </span>
@@ -286,6 +345,7 @@ function InventoryDashboard() {
               <h2 className="text-lg font-bold text-gray-900">
                 Low Stock Products
               </h2>
+
               <p className="mt-1 text-sm text-gray-500">
                 Products that need restocking.
               </p>
@@ -299,6 +359,7 @@ function InventoryDashboard() {
           {lowStockProducts.length === 0 ? (
             <div className="flex min-h-48 flex-col items-center justify-center text-center">
               <CheckCircle2 className="text-emerald-500" size={36} />
+
               <p className="mt-3 font-medium text-gray-700">
                 All products have sufficient stock.
               </p>
@@ -314,6 +375,7 @@ function InventoryDashboard() {
                     <p className="truncate font-semibold text-gray-800">
                       {product.name}
                     </p>
+
                     <p className="mt-1 text-xs text-gray-500">
                       Minimum stock: {product.min_stock}{" "}
                       {product.unit?.short_name}
@@ -324,6 +386,7 @@ function InventoryDashboard() {
                     <p className="font-bold text-red-600">
                       {product.stock} {product.unit?.short_name}
                     </p>
+
                     <span className="text-xs text-red-500">
                       Low Stock
                     </span>
