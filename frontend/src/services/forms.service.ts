@@ -5,6 +5,7 @@ import type {
   FormField,
   FormsResponse,
   FormResponse,
+  ContactMessage,
   SaveFormPayload,
 } from "@/types/form.types";
 
@@ -19,6 +20,11 @@ export type FormsFilters = {
   page?: number;
   page_size?: number;
   search?: string;
+};
+
+export type FileResponse = {
+  key: string;
+  message: string;
 };
 
 export const getForms = async (
@@ -65,7 +71,12 @@ export const getFormResponses = async (
   id: number,
   page = 1,
   pageSize = 10,
-): Promise<{ items: FormResponse[]; total: number; page: number; page_size: number }> => {
+): Promise<{
+  items: FormResponse[];
+  total: number;
+  page: number;
+  page_size: number;
+}> => {
   const response = await api.get(`/admin/forms/${id}/responses`, {
     params: { page, page_size: pageSize },
   });
@@ -88,5 +99,32 @@ export const submitPublicForm = async (
     data,
   });
 
+  return response.data;
+};
+
+export const getContactMessages = async (
+  page = 1,
+  pageSize = 10,
+  search = "",
+): Promise<{
+  items: ContactMessage[];
+  total: number;
+  page: number;
+  page_size: number;
+}> => {
+  const response = await api.get("/admin/contact-messages", {
+    params: {
+      page,
+      page_size: pageSize,
+      ...(search.trim() ? { search: search.trim() } : {}),
+    },
+  });
+
+  return response.data;
+};
+
+// F62 - Get File
+export const getFile = async (key: string): Promise<FileResponse> => {
+  const response = await api.get(`/files/${encodeURIComponent(key)}`);
   return response.data;
 };
