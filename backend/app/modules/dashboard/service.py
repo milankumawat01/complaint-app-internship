@@ -2,7 +2,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from app.modules.complaints.models import Complaint
 from app.modules.task_executions.models import TaskExecution
-from app.modules.inventory.models import Product, Inventory, MaterialRequest
+from app.modules.inventory.models import Product, Inventory, MaterialRequest, InventoryTransaction
 
 async def get_admin_dashboard(db: AsyncSession):
     total_complaints = await db.execute(select(func.count(Complaint.id)))
@@ -39,7 +39,6 @@ async def get_task_execution_dashboard(db: AsyncSession):
     in_review = await db.execute(select(func.count(TaskExecution.id)).where(TaskExecution.status == "IN_REVIEW"))
     rejected = await db.execute(select(func.count(TaskExecution.id)).where(TaskExecution.status == "REJECTED"))
     avg_score = await db.execute(select(func.avg(TaskExecution.ai_score)))
-
     return {
         "total": total.scalar() or 0,
         "completed": completed.scalar() or 0,
@@ -57,7 +56,6 @@ async def get_inventory_dashboard(db: AsyncSession):
         .where(Inventory.quantity <= Product.min_stock)
     )
     pending_requests = await db.execute(select(func.count(MaterialRequest.id)).where(MaterialRequest.status == "PENDING"))
-
     return {
         "total_products": total_products.scalar() or 0,
         "total_stock": total_stock.scalar() or 0.0,
@@ -74,3 +72,8 @@ async def export_task_executions(db: AsyncSession):
     result = await db.execute(select(TaskExecution))
     executions = result.scalars().all()
     return [{"id": e.id, "assignment_id": e.assignment_id, "status": e.status, "ai_score": e.ai_score} for e in executions]
+
+async def export_issued_history(db: AsyncSession):
+    result = await db.execute(select(InventoryTransaction).where(InventoryTransaction.type == "ISSUE"))
+    txns = result.scalars().all()
+    return [{"id": t.id, "product_id": t.product_id, "qty": t.qty, "staff_id": t.staff_id, "note": t.note} for t in txns]

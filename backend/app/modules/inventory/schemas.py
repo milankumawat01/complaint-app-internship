@@ -38,6 +38,12 @@ class ProductResponse(BaseModel):
     class Config:
         from_attributes = True
 
+class PaginatedProductsResponse(BaseModel):
+    items: List[ProductResponse]
+    total: int
+    page: int
+    page_size: int
+
 class StockAdjust(BaseModel):
     product_id: int
     qty: float

@@ -26,3 +26,11 @@ async def update_form(form_id: int, data: schemas.FormUpdate, db: AsyncSession =
 @router.delete("/{form_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_form(form_id: int, db: AsyncSession = Depends(get_db), user: dict = Depends(require_role("admin"))):
     await service.delete_form(db, form_id)
+@router.post("/api/v1/public/forms/{form_id}/response", response_model=schemas.FormResponseOut)
+async def submit_form_response(form_id: int, data: schemas.FormResponseCreate, db: AsyncSession = Depends(get_db)):
+    data.form_id = form_id
+    return await service.submit_form_response(db, data)
+
+@router.post("/api/v1/public/contact", response_model=schemas.ContactResponse)
+async def contact_message(data: schemas.ContactCreate, db: AsyncSession = Depends(get_db)):
+    return await service.create_contact_message(db, data)

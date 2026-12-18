@@ -1,9 +1,9 @@
+from app.core.pagination import paginate
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from fastapi import HTTPException
 from app.modules.staff.models import Staff, Profession
 from app.modules.staff.schemas import StaffCreate, StaffUpdate, ProfessionCreate
-from backend.app.core.pagination import paginate_query
 
 
 async def create_profession(db: AsyncSession, data: ProfessionCreate):
@@ -38,7 +38,7 @@ async def list_staff(db: AsyncSession, page: int, page_size: int, search: str, p
     if profession_id:
         query = query.where(Staff.profession_id == profession_id)
     
-    return await paginate_query(
+    return await paginate(
         db, Staff, page, page_size, search, ["name", "contact"]
     )
 

@@ -3,7 +3,7 @@ from sqlalchemy import select, func
 from fastapi import HTTPException
 from app.modules.staff.models import Staff, Profession
 from app.modules.staff.schemas import StaffCreate, StaffUpdate, ProfessionCreate
-from backend.app.core.pagination import paginate
+from app.core.pagination import paginate
 from app.modules.complaints.models import Complaint
 
 async def create_profession(db: AsyncSession, data: ProfessionCreate):

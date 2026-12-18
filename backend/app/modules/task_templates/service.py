@@ -3,7 +3,7 @@ from sqlalchemy import select
 from fastapi import HTTPException
 from app.modules.task_templates.models import TaskTemplate
 from app.modules.task_templates.schemas import TaskTemplateCreate, TaskTemplateUpdate
-from backend.app.core.pagination import paginate
+from app.core.pagination import paginate
 
 async def create_task_template(db: AsyncSession, data: TaskTemplateCreate):
     new_t = TaskTemplate(**data.model_dump())

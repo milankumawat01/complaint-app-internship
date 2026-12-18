@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
 from app.core.database import get_db
-from app.core.security import require_role, get_current_user
+from app.core.security import require_role
 from app.modules.notifications import service, schemas
 
 router = APIRouter(tags=["Notifications & Banners"])
@@ -54,3 +54,6 @@ async def update_banner(banner_id: int, data: schemas.BannerUpdate, db: AsyncSes
 @router.delete("/api/v1/admin/banners/{banner_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_banner(banner_id: int, db: AsyncSession = Depends(get_db), user: dict = Depends(require_role("admin"))):
     await service.delete_banner(db, banner_id)
+@router.post("/api/v1/staff/devices", response_model=schemas.DeviceResponse)
+async def register_device(data: schemas.DeviceCreate, db: AsyncSession = Depends(get_db), user: dict = Depends(require_role("staff"))):
+    return await service.register_device(db, data)

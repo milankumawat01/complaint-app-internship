@@ -25,3 +25,7 @@ async def export_complaints(db: AsyncSession = Depends(get_db), user: dict = Dep
 @router.get("/exports/task-executions")
 async def export_task_executions(db: AsyncSession = Depends(get_db), user: dict = Depends(require_role("admin"))):
     return await service.export_task_executions(db)
+
+@router.get("/exports/issued-history")
+async def export_issued_history(db: AsyncSession = Depends(get_db), user: dict = Depends(require_role("admin"))):
+    return await service.export_issued_history(db)

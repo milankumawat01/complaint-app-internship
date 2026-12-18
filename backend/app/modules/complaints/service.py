@@ -9,7 +9,7 @@ from app.modules.complaints.models import Complaint, ComplaintType
 from app.modules.complaints.schemas import ComplaintCreate, ComplaintTypeCreate, ComplaintUpdate, ComplaintAssign
 from app.modules.staff.models import Staff
 from app.modules.locations.models import SubLocation
-from backend.app.core.pagination import paginate
+from app.core.pagination import paginate
 
 async def create_complaint_type(db: AsyncSession, data: ComplaintTypeCreate):
     new_type = ComplaintType(name=data.name)
@@ -150,6 +150,39 @@ async def rate_complaint(db: AsyncSession, complaint_id: int, rating: int):
     if not complaint:
         raise HTTPException(status_code=404, detail="Complaint not found")
     complaint.rating = rating
+    await db.commit()
+    await db.refresh(complaint)
+    return complaint
+async def start_complaint(db: AsyncSession, complaint_id: int, staff_id: int):
+    result = await db.execute(select(Complaint).where(Complaint.id == complaint_id))
+    complaint = result.scalar_one_or_none()
+    if not complaint or complaint.staff_id != staff_id:
+        raise HTTPException(status_code=404, detail="Complaint not found")
+    complaint.status = "IN_PROGRESS"
+    complaint.otp_hash = hash_password(str(random.randint(100000, 999999)))
+    await db.commit()
+    await db.refresh(complaint)
+    return complaint
+
+async def complete_complaint(db: AsyncSession, complaint_id: int, otp: str, staff_id: int):
+    result = await db.execute(select(Complaint).where(Complaint.id == complaint_id))
+    complaint = result.scalar_one_or_none()
+    if not complaint or complaint.staff_id != staff_id:
+        raise HTTPException(status_code=404, detail="Complaint not found")
+    if not complaint.otp_hash or not verify_password(otp, complaint.otp_hash):
+        raise HTTPException(status_code=400, detail="Invalid OTP")
+    complaint.status = "COMPLETED"
+    complaint.completed_at = datetime.utcnow()
+    await db.commit()
+    await db.refresh(complaint)
+    return complaint
+
+async def rate_complaint(db: AsyncSession, complaint_id: int, data):
+    result = await db.execute(select(Complaint).where(Complaint.id == complaint_id))
+    complaint = result.scalar_one_or_none()
+    if not complaint:
+        raise HTTPException(status_code=404, detail="Complaint not found")
+    complaint.rating = data.stars
     await db.commit()
     await db.refresh(complaint)
     return complaint

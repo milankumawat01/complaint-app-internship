@@ -3,7 +3,7 @@ import pytest_asyncio
 from httpx import AsyncClient, ASGITransport
 from app.main import app
 from app.core.database import Base, engine, AsyncSessionLocal
-from backend.app.modules.auth.models import Admin
+from app.modules.auth.models import Admin
 from app.core.security import hash_password
 
 @pytest_asyncio.fixture(scope="function")

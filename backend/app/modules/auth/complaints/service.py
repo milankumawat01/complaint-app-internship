@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from app.modules.complaints.models import Complaint, ComplaintType
 from app.modules.complaints.schemas import ComplaintCreate, ComplaintTypeCreate, ComplaintUpdate, ComplaintAssign
 from app.modules.staff.models import Staff
-from backend.app.core.pagination import paginate
+from app.core.pagination import paginate
 from datetime import datetime
 
 async def get_complaint_counts(db: AsyncSession):

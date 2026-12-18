@@ -52,3 +52,14 @@ class BannerResponse(BaseModel):
     title: Optional[str]
     class Config:
         from_attributes = True
+
+class DeviceCreate(BaseModel):
+    staff_id: int
+    push_token: str
+
+class DeviceResponse(BaseModel):
+    id: int
+    staff_id: int
+    push_token: str
+    class Config:
+        from_attributes = True

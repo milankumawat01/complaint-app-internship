@@ -28,9 +28,7 @@ async def test_track_complaint_success(client):
         db.add(comp)
         await db.commit()
     response = await client.get("/api/v1/public/complaints/track?number=9999")
-<<<<<<< HEAD
-    assert response.status_code == 200
-=======
+
     assert response.status_code == 200
 
 @pytest.mark.asyncio
@@ -136,4 +134,3 @@ async def test_complaints_end_to_end_flow(client):
     start_response = await client.post(f"/api/v1/staff/complaints/{complaint_id}/start", headers=staff_headers)
     assert start_response.status_code == 200
     assert start_response.json()["status"] == "IN_PROGRESS"
->>>>>>> 495367596994c20c504bed53b6c8a31fa25827af

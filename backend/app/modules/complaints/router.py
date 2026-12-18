@@ -86,3 +86,6 @@ async def get_staff_complaint_details(complaint_id: int, db: AsyncSession = Depe
 @router.post("/staff/complaints/{complaint_id}/start")
 async def start_complaint(complaint_id: int, db: AsyncSession = Depends(get_db), current_user: dict = Depends(get_current_user)):
     return await service.start_complaint(db, complaint_id, int(current_user["id"]))
+@router.post("/resident/complaints/{complaint_id}/rating", response_model=schemas.ComplaintResponse)
+async def rate_complaint(complaint_id: int, data: schemas.ComplaintRate, db: AsyncSession = Depends(get_db), current_user: dict = Depends(require_role("resident"))):
+    return await service.rate_complaint(db, complaint_id, data)

@@ -1,4 +1,5 @@
 from pydantic import BaseModel, EmailStr
+from typing import Optional
 
 class AdminLoginRequest(BaseModel):
     email: EmailStr
@@ -19,3 +20,11 @@ class TokenPair(BaseModel):
     token_type: str = "bearer"
     expires_in: int
     user: UserResponse
+
+class OTPSendRequest(BaseModel):
+    mobile: str
+
+class OTPVerifyRequest(BaseModel):
+    mobile: str
+    otp: str
+    role: str

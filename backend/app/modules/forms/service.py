@@ -36,3 +36,18 @@ async def delete_form(db: AsyncSession, form_id: int):
     await db.delete(form)
     await db.commit()
     return {"message": "Form deleted"}
+from app.modules.forms.models import FormResponse, ContactMessage
+
+async def submit_form_response(db: AsyncSession, data):
+    new_resp = FormResponse(**data.model_dump())
+    db.add(new_resp)
+    await db.commit()
+    await db.refresh(new_resp)
+    return new_resp
+
+async def create_contact_message(db: AsyncSession, data):
+    new_msg = ContactMessage(**data.model_dump())
+    db.add(new_msg)
+    await db.commit()
+    await db.refresh(new_msg)
+    return new_msg

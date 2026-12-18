@@ -21,3 +21,8 @@ class Banner(Base):
     image: Mapped[str] = mapped_column(String(255))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     title: Mapped[str] = mapped_column(String(200), nullable=True)
+
+class Device(Base):
+    __tablename__ = "devices"
+    staff_id: Mapped[int] = mapped_column(ForeignKey("staff.id"))
+    push_token: Mapped[str] = mapped_column(String(500))

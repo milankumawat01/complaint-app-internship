@@ -3,7 +3,7 @@ from sqlalchemy import select
 from fastapi import HTTPException
 from app.modules.locations.models import Location, SubLocation, TimeSlot
 from app.modules.locations.schemas import LocationCreate, LocationUpdate, SubLocationCreate, SubLocationUpdate, TimeSlotCreate, TimeSlotUpdate
-from backend.app.core.pagination import paginate
+from app.core.pagination import paginate
 from app.modules.task_assignments.models import TaskAssignment
 from datetime import datetime, time
 

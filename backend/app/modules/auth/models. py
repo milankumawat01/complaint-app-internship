@@ -6,3 +6,4 @@ class OTP(Base):
     otp_hash: Mapped[str] = mapped_column(String(255))
     expires_at: Mapped[datetime] = mapped_column(DateTime)
     attempts: Mapped[int] = mapped_column(default=0)
+staff_otps / resident_otps: otp_hash, expires_at, attempts

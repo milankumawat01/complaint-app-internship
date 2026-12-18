@@ -3,7 +3,8 @@ from sqlalchemy import select
 from fastapi import HTTPException
 from app.modules.locations.models import Location, SubLocation, TimeSlot
 from app.modules.locations.schemas import LocationCreate, LocationUpdate, SubLocationCreate, SubLocationUpdate, TimeSlotCreate, TimeSlotUpdate
-from backend.app.core.pagination import paginate
+from app.core.pagination import paginate
+from app.modules.task_assignments.models import TaskAssignment
 
 async def create_location(db: AsyncSession, data: LocationCreate):
     new_loc = Location(**data.model_dump())
@@ -49,9 +50,14 @@ async def delete_location(db: AsyncSession, loc_id: int):
 
 async def create_sub_location(db: AsyncSession, data: SubLocationCreate):
     await get_location_details(db, data.location_id)
-    result = await db.execute(select(SubLocation).where((SubLocation.location_id == data.location_id) & (SubLocation.name == data.name)))
+    result = await db.execute(
+        select(SubLocation).where(
+            (SubLocation.location_id == data.location_id) &
+            (SubLocation.name == data.name)
+        )
+    )
     if result.scalar_one_or_none():
-        raise HTTPException(status_code=400, detail="Sub-location with this name already exists")
+        raise HTTPException(status_code=409, detail="Sub-location with this name already exists")
     new_sub = SubLocation(**data.model_dump())
     db.add(new_sub)
     await db.commit()
@@ -117,6 +123,9 @@ async def delete_time_slot(db: AsyncSession, slot_id: int):
     slot = result.scalar_one_or_none()
     if not slot:
         raise HTTPException(status_code=404, detail="Time slot not found")
+    check_used = await db.execute(select(TaskAssignment).where(TaskAssignment.slot_id == slot_id))
+    if check_used.scalars().first():
+        raise HTTPException(status_code=400, detail="Time slot is in use")
     await db.delete(slot)
     await db.commit()
     return {"message": "Time slot deleted"}
