@@ -1,0 +1,101 @@
+{
+  "info": {
+    "name": "Complaint App Backend",
+    "_postman_id": "complaint-app-backend",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000" },
+    { "key": "access_token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/health"
+      }
+    },
+    {
+      "name": "Public Complaint Types",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/public/complaint-types"
+      }
+    },
+    {
+      "name": "Public Submit Complaint",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/public/complaints",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Test\",\"contact\":\"123\",\"block\":\"A\",\"type_id\":1,\"description\":\"Leak\"}",
+          "options": { "raw": { "language": "json" } }
+        }
+      }
+    },
+    {
+      "name": "Admin Login",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/auth/admin/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"admin@test.com\",\"password\":\"admin123\"}",
+          "options": { "raw": { "language": "json" } }
+        }
+      }
+    },
+    {
+      "name": "Admin Dashboard",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/admin/dashboard",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{access_token}}" }
+        ]
+      }
+    },
+    {
+      "name": "List Locations",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/admin/locations?page=1&page_size=10",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{access_token}}" }
+        ]
+      }
+    },
+    {
+      "name": "List Staff",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/admin/staff?page=1",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{access_token}}" }
+        ]
+      }
+    },
+    {
+      "name": "List Complaints",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/admin/complaints?page=1",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{access_token}}" }
+        ]
+      }
+    },
+    {
+      "name": "Inventory Dashboard",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/admin/inventory/dashboard",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{access_token}}" }
+        ]
+      }
+    }
+  ]
+}

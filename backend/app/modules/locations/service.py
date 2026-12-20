@@ -2,7 +2,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from fastapi import HTTPException
 from app.modules.locations.models import Location, SubLocation, TimeSlot
-from app.modules.locations.schemas import LocationCreate, LocationUpdate, SubLocationCreate, SubLocationUpdate, TimeSlotCreate, TimeSlotUpdate
+from app.modules.locations.schemas import (
+    LocationCreate,
+    LocationUpdate,
+    SubLocationCreate,
+    SubLocationUpdate,
+    TimeSlotCreate,
+    TimeSlotUpdate,
+)
 from app.core.pagination import paginate
 from app.modules.task_assignments.models import TaskAssignment
 
@@ -14,7 +21,14 @@ async def create_location(db: AsyncSession, data: LocationCreate):
     return new_loc
 
 async def list_locations(db: AsyncSession, page: int = 1, page_size: int = 10, search: str = None):
-    return await paginate(db=db, model=Location, page=page, page_size=page_size, search=search, search_fields=["name"])
+    return await paginate(
+        db=db,
+        model=Location,
+        page=page,
+        page_size=page_size,
+        search=search,
+        search_fields=["name"],
+    )
 
 async def get_location_details(db: AsyncSession, loc_id: int):
     result = await db.execute(select(Location).where(Location.id == loc_id))

@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 from datetime import datetime
-from typing import Optional, List
+from typing import Optional
 
 class TaskExecutionResponse(BaseModel):
     id: int
@@ -21,3 +21,10 @@ class ImageUploadResponse(BaseModel):
     long: float
     class Config:
         from_attributes = True
+
+class TaskExecutionDashboardResponse(BaseModel):
+    total: int
+    completed: int
+    in_review: int
+    rejected: int
+    average_score: float

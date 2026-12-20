@@ -11,14 +11,23 @@ class LocationUpdate(BaseModel):
     lat: Optional[float] = Field(None, ge=-90, le=90)
     long: Optional[float] = Field(None, ge=-180, le=180)
 
+class LocationStatusUpdate(BaseModel):
+    is_active: bool
+
 class LocationResponse(BaseModel):
     id: int
     name: str
     lat: float
     long: float
-    is_active: bool
+    is_active: bool = True
     class Config:
         from_attributes = True
+
+class PaginatedLocationsResponse(BaseModel):
+    items: List[LocationResponse]
+    total: int
+    page: int
+    page_size: int
 
 class SubLocationCreate(BaseModel):
     location_id: int
@@ -42,6 +51,12 @@ class SubLocationResponse(BaseModel):
     area_type: str
     class Config:
         from_attributes = True
+
+class PaginatedSubLocationsResponse(BaseModel):
+    items: List[SubLocationResponse]
+    total: int
+    page: int
+    page_size: int
 
 class LocationDetailsResponse(LocationResponse):
     sub_locations: List[SubLocationResponse] = []

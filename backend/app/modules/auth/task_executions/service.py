@@ -45,3 +45,24 @@ async def upload_photo(db: AsyncSession, execution_id: int, photo_type: str, fil
     await db.commit()
     await db.refresh(image)
     return image
+from sqlalchemy import func
+
+async def get_task_execution_dashboard(db: AsyncSession):
+    total = await db.execute(select(func.count(TaskExecution.id)))
+    completed = await db.execute(
+        select(func.count(TaskExecution.id)).where(TaskExecution.status == "COMPLETED")
+    )
+    in_review = await db.execute(
+        select(func.count(TaskExecution.id)).where(TaskExecution.status == "IN_REVIEW")
+    )
+    rejected = await db.execute(
+        select(func.count(TaskExecution.id)).where(TaskExecution.status == "REJECTED")
+    )
+    avg_score = await db.execute(select(func.avg(TaskExecution.ai_score)))
+    return {
+        "total": total.scalar() or 0,
+        "completed": completed.scalar() or 0,
+        "in_review": in_review.scalar() or 0,
+        "rejected": rejected.scalar() or 0,
+        "average_score": round(avg_score.scalar() or 0.0, 2),
+    }

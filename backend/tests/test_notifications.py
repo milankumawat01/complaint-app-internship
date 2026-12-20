@@ -1,5 +1,8 @@
 import pytest
 from app.core.security import create_access_token
+from app.core import database
+from app.modules.staff.models import Staff, Profession
+from app.modules.notifications.models import NotificationTemplate
 
 @pytest.mark.asyncio
 async def test_staff_notifications_inbox_success(client):
@@ -50,10 +53,24 @@ async def test_update_notification_template_success(client):
 
 @pytest.mark.asyncio
 async def test_send_manual_notification_success(client):
+    async with database.AsyncSessionLocal() as db:
+        prof = Profession(name="Notif Cleaner")
+        db.add(prof)
+        await db.flush()
+
+        staff = Staff(
+            name="Notif Staff", age=25, contact="1112223334",
+            email="notif@staff.com", profession_id=prof.id, status="ACTIVE"
+        )
+        db.add(staff)
+        await db.commit()
+        await db.refresh(staff)
+        staff_id = staff.id
+
     token = create_access_token({"sub": "1", "role": "admin"})
     headers = {"Authorization": f"Bearer {token}"}
     response = await client.post("/api/v1/admin/notifications/send", json={
-        "staff_id": 1, "title": "Hello", "body": "Manual message"
+        "staff_id": staff_id, "title": "Hello", "body": "Manual message"
     }, headers=headers)
     assert response.status_code == 200
 
@@ -82,7 +99,9 @@ async def test_list_banners_success(client):
 async def test_create_banner_success(client):
     token = create_access_token({"sub": "1", "role": "admin"})
     headers = {"Authorization": f"Bearer {token}"}
-    response = await client.post("/api/v1/admin/banners", json={"image": "banner.png", "active": True, "title": "Sale"}, headers=headers)
+    response = await client.post("/api/v1/admin/banners", json={
+        "image": "banner.png", "active": True, "title": "Sale"
+    }, headers=headers)
     assert response.status_code == 201
 
 @pytest.mark.asyncio

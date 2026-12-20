@@ -1,16 +1,21 @@
+from app.core.security import create_access_token, hash_password
 import pytest
 from app.core.security import create_access_token
-from app.core.database import AsyncSessionLocal
+from app.core import database
 from app.modules.complaints.models import Complaint, ComplaintType
+from app.modules.staff.models import Staff, Profession
+
 
 @pytest.mark.asyncio
 async def test_public_submit_complaint_success(client):
-    async with AsyncSessionLocal() as db:
+    async with database.AsyncSessionLocal() as db:
         c_type = ComplaintType(name="General")
         db.add(c_type)
         await db.commit()
         type_id = c_type.id
-    response = await client.post("/api/v1/public/complaints", json={"name": "Test", "contact": "123", "block": "A", "type_id": type_id, "description": "Issue"})
+    response = await client.post("/api/v1/public/complaints", json={
+        "name": "Test", "contact": "123", "block": "A", "type_id": type_id, "description": "Issue"
+    })
     assert response.status_code == 200
 
 @pytest.mark.asyncio
@@ -20,7 +25,7 @@ async def test_public_submit_complaint_bad_input(client):
 
 @pytest.mark.asyncio
 async def test_track_complaint_success(client):
-    async with AsyncSessionLocal() as db:
+    async with database.AsyncSessionLocal() as db:
         c_type = ComplaintType(name="Tracking")
         db.add(c_type)
         await db.commit()
@@ -28,7 +33,6 @@ async def test_track_complaint_success(client):
         db.add(comp)
         await db.commit()
     response = await client.get("/api/v1/public/complaints/track?number=9999")
-
     assert response.status_code == 200
 
 @pytest.mark.asyncio
@@ -38,14 +42,16 @@ async def test_track_complaint_bad_input(client):
 
 @pytest.mark.asyncio
 async def test_resident_submit_complaint_success(client):
-    async with AsyncSessionLocal() as db:
+    async with database.AsyncSessionLocal() as db:
         c_type = ComplaintType(name="Resident")
         db.add(c_type)
         await db.commit()
         type_id = c_type.id
     token = create_access_token({"sub": "3", "role": "resident"})
     headers = {"Authorization": f"Bearer {token}"}
-    response = await client.post("/api/v1/resident/complaints", json={"name": "Res", "contact": "123", "block": "A", "type_id": type_id, "description": "Fix"}, headers=headers)
+    response = await client.post("/api/v1/resident/complaints", json={
+        "name": "Res", "contact": "123", "block": "A", "type_id": type_id, "description": "Fix"
+    }, headers=headers)
     assert response.status_code == 200
 
 @pytest.mark.asyncio
@@ -57,7 +63,9 @@ async def test_resident_submit_complaint_bad_input(client):
 
 @pytest.mark.asyncio
 async def test_resident_submit_complaint_no_token(client):
-    response = await client.post("/api/v1/resident/complaints", json={"name": "Res", "contact": "123", "block": "A", "type_id": 1, "description": "Fix"})
+    response = await client.post("/api/v1/resident/complaints", json={
+        "name": "Res", "contact": "123", "block": "A", "type_id": 1, "description": "Fix"
+    })
     assert response.status_code == 401
 
 @pytest.mark.asyncio
@@ -97,13 +105,19 @@ async def test_complaint_counts_bad_input(client):
 async def test_complaint_counts_no_token(client):
     response = await client.get("/api/v1/admin/complaints/counts")
     assert response.status_code == 401
+
 @pytest.mark.asyncio
 async def test_complaints_end_to_end_flow(client):
-    async with AsyncSessionLocal() as db:
+    async with database.AsyncSessionLocal() as db:
         c_type = ComplaintType(name="E2E Type")
         db.add(c_type)
-        
-        staff = Staff(name="E2E Staff", age=30, contact="9998887770", email="e2e@staff.com", profession_id=1)
+        await db.flush()
+
+        prof = Profession(name="E2E Plumber")
+        db.add(prof)
+        await db.flush()
+
+        staff = Staff(name="E2E Staff", age=30, contact="9998887770", email="e2e@staff.com", profession_id=prof.id)
         db.add(staff)
         await db.commit()
         await db.refresh(c_type)

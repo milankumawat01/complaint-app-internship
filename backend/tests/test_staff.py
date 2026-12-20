@@ -1,12 +1,23 @@
 import pytest
 from app.core.security import create_access_token
-from app.core.database import AsyncSessionLocal
-from app.modules.staff.models import Staff
+from app.core import database
+from app.modules.staff.models import Staff, Profession
 
 @pytest.mark.asyncio
 async def test_staff_update_profile_success(client):
-    async with AsyncSessionLocal() as db:
-        staff = Staff(name="Test Staff", age=25, contact="123", email="t@t.com", profession_id=1)
+    async with database.AsyncSessionLocal() as db:
+        prof = Profession(name="Plumber")
+        db.add(prof)
+        await db.flush()
+
+        staff = Staff(
+            name="Test Staff",
+            age=25,
+            contact="9000000001",
+            email="staff1@test.com",
+            profession_id=prof.id,
+            status="ACTIVE"
+        )
         db.add(staff)
         await db.commit()
         await db.refresh(staff)
@@ -33,8 +44,19 @@ async def test_staff_update_profile_no_token(client):
 
 @pytest.mark.asyncio
 async def test_get_staff_details_success(client):
-    async with AsyncSessionLocal() as db:
-        staff = Staff(name="Staff 2", age=30, contact="456", email="s@t.com", profession_id=1)
+    async with database.AsyncSessionLocal() as db:
+        prof = Profession(name="Electrician")
+        db.add(prof)
+        await db.flush()
+
+        staff = Staff(
+            name="Staff 2",
+            age=30,
+            contact="9000000002",
+            email="staff2@test.com",
+            profession_id=prof.id,
+            status="ACTIVE"
+        )
         db.add(staff)
         await db.commit()
         await db.refresh(staff)

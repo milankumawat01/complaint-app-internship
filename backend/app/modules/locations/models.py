@@ -7,7 +7,7 @@ class Location(Base):
     name: Mapped[str] = mapped_column(String(100))
     lat: Mapped[float] = mapped_column(Float)
     long: Mapped[float] = mapped_column(Float)
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
 class SubLocation(Base):
     __tablename__ = "sub_locations"

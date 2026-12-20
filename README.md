@@ -72,6 +72,3 @@ python -m alembic upgrade head
 ## Staging
 docker build -t complaint-api .
 docker run -p 8000:8000 --env-file .env complaint-api
-
-## Production
-docker compose up --build -d
